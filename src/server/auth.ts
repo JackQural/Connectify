@@ -1,0 +1,44 @@
+import { cookies } from "next/headers";
+import { connection } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { getUserByAuthId, type User } from "@/core/users";
+import { supabaseConfigured, TEST_AUTH_COOKIE, testAuthIdFromCookie } from "./auth-config";
+import { getDb } from "./db";
+
+export async function createSupabaseServerClient() {
+  const cookieStore = await cookies();
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll: (toSet) => {
+          try {
+            toSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
+          } catch {
+            // Called from a Server Component: cookies are read-only there; the proxy refreshes them.
+          }
+        },
+      },
+    },
+  );
+}
+
+/** The auth id of whoever is signed in, or null. */
+async function currentAuthId(): Promise<string | null> {
+  const testId = testAuthIdFromCookie((await cookies()).get(TEST_AUTH_COOKIE)?.value);
+  if (testId) return testId;
+  if (!supabaseConfigured()) return null;
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id ?? null;
+}
+
+/** The signed-in Connectify user, or null when signed out. */
+export async function getSignedInUser(): Promise<User | null> {
+  await connection(); // per-request data: never prerender it
+  const authId = await currentAuthId();
+  if (!authId) return null;
+  return getUserByAuthId(await getDb(), authId);
+}
