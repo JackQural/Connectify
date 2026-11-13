@@ -1,0 +1,79 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function signIn(page: Page, name: string) {
+  await page.goto("/sign-in");
+  await page.getByLabel("Test sign-in (development only)").fill(name);
+  await page.getByRole("button", { name: "Test sign-in" }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+}
+
+async function signOut(page: Page) {
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+test("post a Problem, see it in Latest, and only the author can edit or delete it", async ({ page }, testInfo) => {
+  const run = testInfo.project.name;
+  const title = `Bus timings are wrong (${run})`;
+
+  await signIn(page, `Author ${run}`);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Post a problem" }).click();
+  await expect(page).toHaveURL(/\/problems\/new$/);
+
+  // A failed submit shows every error and keeps what the person already picked.
+  await page.getByLabel("How often?").selectOption("weekly");
+  await page.getByLabel("How big is the impact?").selectOption("high");
+  await page.getByRole("button", { name: "Post problem" }).click();
+  await expect(page.getByText("Title needs at least 5 characters.")).toBeVisible();
+  await expect(page.getByText("Add at least one tag.")).toBeVisible();
+  await expect(page.getByLabel("How often?")).toHaveValue("weekly");
+  await expect(page.getByLabel("How big is the impact?")).toHaveValue("high");
+
+  await page.getByLabel("Title").fill(title);
+  await page.getByLabel("Description").fill("The college bus app shows old timings, so students miss the bus.");
+  await page.getByLabel("Who experiences it?").fill("College students");
+  await page.getByRole("textbox", { name: "Tags", exact: true }).fill("Transport, students");
+  await page.getByRole("button", { name: "Post problem" }).click();
+
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByText("#transport")).toBeVisible();
+  const problemUrl = page.url();
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+
+  // Someone else can read it but cannot edit it.
+  await signOut(page);
+  await signIn(page, `Reader ${run}`);
+  await page.goto(problemUrl);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit problem" })).toHaveCount(0);
+  await page.goto(`${problemUrl}/edit`);
+  await expect(page.getByText("This page could not be found.")).toBeVisible();
+
+  // Signed-out visitors can read it too.
+  await signOut(page);
+  await page.goto(problemUrl);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+
+  // The author edits, then deletes it.
+  await signIn(page, `Author ${run}`);
+  await page.goto(problemUrl);
+  await page.getByRole("link", { name: "Edit problem" }).click();
+  await page.getByLabel("Title").fill(`${title} — updated`);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name: `${title} — updated` })).toBeVisible();
+
+  await page.getByRole("link", { name: "Edit problem" }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete problem" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: `${title} — updated` })).toHaveCount(0);
+});
+
+test("signed-out visitors who try to post are sent to sign-in", async ({ page }) => {
+  await page.goto("/problems/new");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fproblems%2Fnew$/);
+});

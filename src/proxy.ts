@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import {
   isProtectedPath,
+  signInUrl,
   supabaseConfigured,
   TEST_AUTH_COOKIE,
   testAuthIdFromCookie,
@@ -37,7 +38,8 @@ export async function proxy(request: NextRequest) {
   }
 
   if (!signedIn && isProtectedPath(request.nextUrl.pathname)) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
+    const { pathname, search } = request.nextUrl;
+    return NextResponse.redirect(new URL(signInUrl(pathname + search), request.url));
   }
   return response;
 }

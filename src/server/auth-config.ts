@@ -8,7 +8,8 @@ export const TEST_AUTH_COOKIE = "cx_test_auth";
 /** Every test-only identity starts with this, so it can never match a real Supabase user id. */
 export const TEST_AUTH_PREFIX = "test|";
 
-const PROTECTED_PATHS = ["/profile"];
+/** Pages that need a signed-in user. Problem pages themselves stay public. */
+const PROTECTED_PATHS = [/^\/profile(\/|$)/, /^\/problems\/new\/?$/, /^\/problems\/[^/]+\/edit\/?$/];
 
 /**
  * Test-only sign-in for browser tests. Never available in production builds,
@@ -29,7 +30,21 @@ export function supabaseConfigured(): boolean {
 }
 
 export function isProtectedPath(pathname: string): boolean {
-  return PROTECTED_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+  return PROTECTED_PATHS.some((p) => p.test(pathname));
+}
+
+/**
+ * Where to go after signing in. Only paths on this site are allowed ("/x", never "//evil.com"
+ * or "https://…"), so the link can't be used to send people to another website.
+ */
+export function safeNextPath(raw: string | null | undefined): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return "/profile";
+  return raw;
+}
+
+/** The sign-in page address that returns to `path` afterwards. */
+export function signInUrl(path: string): string {
+  return `/sign-in?next=${encodeURIComponent(path)}`;
 }
 
 /** Public address of the site; falls back to the request's own origin. */

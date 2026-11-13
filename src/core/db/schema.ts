@@ -1,4 +1,5 @@
-import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { FREQUENCIES, IMPACTS } from "../problem-rules";
 
 /**
  * A person using Connectify. Created on first sign-in.
@@ -13,3 +14,46 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS(); // server code uses the owner role; browsers get no direct access
+
+export const problemFrequency = pgEnum("problem_frequency", FREQUENCIES);
+export const problemImpact = pgEnum("problem_impact", IMPACTS);
+
+/** A real-world problem someone experiences. Always public. */
+export const problems = pgTable(
+  "problems",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    whoExperiences: text("who_experiences").notNull(),
+    workaround: text("workaround"),
+    frequency: problemFrequency("frequency").notNull(),
+    impact: problemImpact("impact").notNull(),
+    // Millisecond precision so feed cursors (JS Dates) match rows exactly.
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("problems_latest_idx").on(t.createdAt.desc(), t.id.desc())],
+).enableRLS();
+
+/** A topic label, stored normalised (lowercase, hyphenated). */
+export const tags = pgTable("tags", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull().unique(),
+}).enableRLS();
+
+export const problemTags = pgTable(
+  "problem_tags",
+  {
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.problemId, t.tagId] }), index("problem_tags_tag_idx").on(t.tagId)],
+).enableRLS();
