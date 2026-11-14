@@ -4,6 +4,7 @@ import { CLAN_LIMITS } from "./clan-rules";
 import { schema, type Db } from "./db";
 import type { Person } from "./clans";
 import { isUuid } from "./problems";
+import { cleanText } from "./text";
 import { recordActivity } from "./trending";
 
 /**
@@ -151,10 +152,9 @@ export async function listMessages(
 export type PostMessageResult = { ok: true; message: MessageView } | { ok: false; error: string };
 
 export async function postMessage(db: Db, userId: string, roomId: string, rawBody: string): Promise<PostMessageResult> {
-  const body = typeof rawBody === "string" ? rawBody.replace(/\r\n?/g, "\n").trim() : "";
-  if (!body) return { ok: false, error: "Write something first." };
-  if (body.length > CLAN_LIMITS.message.max)
-    return { ok: false, error: `A message can be at most ${CLAN_LIMITS.message.max} characters.` };
+  const cleaned = cleanText(rawBody, { max: CLAN_LIMITS.message.max, label: "A message" });
+  if (!cleaned.ok) return cleaned;
+  const body = cleaned.text;
   // The membership check also hands back the caller's user row, so the reply needs no extra lookup.
   const room = await memberRoom(db, userId, roomId);
   if (!room) return { ok: false, error: "not_found" };

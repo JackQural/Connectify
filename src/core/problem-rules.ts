@@ -17,3 +17,5 @@ export const LIMITS = {
   tag: { min: 2, max: 30 },
   experience: { max: 2000 },
 } as const;
+
+export const COMMENT_LIMITS = { body: { max: 2000 } } as const;

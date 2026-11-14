@@ -2,6 +2,7 @@ import { and, asc, count, eq } from "drizzle-orm";
 import { ownerCheck } from "./clan-access";
 import { CLAN_LIMITS } from "./clan-rules";
 import { schema, type Db } from "./db";
+import { pgCode } from "./pg-errors";
 import { isUuid, normaliseTag } from "./problems";
 import { createGeneralRoom } from "./rooms";
 
@@ -94,14 +95,6 @@ export async function createClan(db: Db, ownerId: string, raw: ClanInput): Promi
     if (pgCode(error) === "23505") return { ok: false, errors: { name: DUPLICATE_NAME } };
     throw error;
   }
-}
-
-function pgCode(error: unknown): string | undefined {
-  for (let e: unknown = error; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
-    const code = (e as { code?: unknown }).code;
-    if (typeof code === "string") return code;
-  }
-  return undefined;
 }
 
 type ClanRow = typeof clans.$inferSelect;

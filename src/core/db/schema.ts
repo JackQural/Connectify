@@ -234,3 +234,21 @@ export const roomFiles = pgTable(
   },
   (t) => [index("room_files_room_idx").on(t.roomId, t.createdAt)],
 ).enableRLS();
+
+/** Discussion on a Problem, separate from Contributions ("I face this too") and Solutions. */
+export const comments = pgTable(
+  "comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    editedAt: timestamp("edited_at", { withTimezone: true, precision: 3 }),
+  },
+  (t) => [index("comments_problem_idx").on(t.problemId, t.createdAt)],
+).enableRLS();

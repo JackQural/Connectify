@@ -1,7 +1,9 @@
 import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { LIMITS } from "./problem-rules";
+import { isForeignKeyViolation } from "./pg-errors";
 import { isUuid } from "./problems";
+import { normaliseText } from "./text";
 import { recordActivity, removeActivity } from "./trending";
 
 const { contributions } = schema;
@@ -40,9 +42,7 @@ export async function contribute(
   problemId: string,
   input: ContributionInput,
 ): Promise<ContributeResult> {
-  // Browsers send line breaks as CRLF; store and measure them as one character, like the text box does.
-  const experience =
-    (typeof input.experience === "string" ? input.experience.replace(/\r\n?/g, "\n").trim() : "") || null;
+  const experience = normaliseText(input.experience) || null;
   if (experience && experience.length > LIMITS.experience.max)
     return { ok: false, errors: { experience: `Your experience can be at most ${LIMITS.experience.max} characters.` } };
 
@@ -76,13 +76,6 @@ export async function contribute(
     throw error;
   }
   return { ok: true };
-}
-
-function isForeignKeyViolation(error: unknown): boolean {
-  for (let e: unknown = error; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
-    if ((e as { code?: unknown }).code === "23503") return true;
-  }
-  return false;
 }
 
 /** Undo "I face this too". Only ever removes the caller's own Contribution. */

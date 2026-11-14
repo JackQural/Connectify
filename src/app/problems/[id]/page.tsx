@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { clansOf } from "@/core/clans";
+import { listComments } from "@/core/comments";
 import { getContributionSummary } from "@/core/contributions";
 import { getProblem } from "@/core/problems";
 import { clansWorkingOn } from "@/core/rooms";
@@ -12,6 +13,7 @@ import { openRoomAction } from "../../clans/rooms-actions";
 import { contributeAction, withdrawContributionAction } from "../actions";
 import { facingText, formatDate } from "../labels";
 import { ProblemMeta, StatusBadge, TagList, ValidatedBadge } from "../problem-card";
+import { CommentForm, CommentItem } from "./comments";
 import { ContributionForm } from "./contribution-form";
 import { OpenRoomForm } from "./open-room-form";
 
@@ -19,11 +21,12 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
   const user = await getSignedInUser(); // also marks this as per-request
   const { id } = await params;
   const db = await getDb();
-  const [problem, contributions, working, myClans] = await Promise.all([
+  const [problem, contributions, working, myClans, comments] = await Promise.all([
     getProblem(db, id),
     getContributionSummary(db, id, user?.id ?? null),
     clansWorkingOn(db, id),
     user ? clansOf(db, user.id) : Promise.resolve([]),
+    listComments(db, id),
   ]);
   if (!problem) notFound();
   const isAuthor = user?.id === problem.author.id;
@@ -125,6 +128,26 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="comments-heading" className="space-y-4 border-t border-black/10 pt-6 dark:border-white/15">
+        <h2 id="comments-heading" className="text-xl font-bold">
+          {comments.length === 1 ? "1 comment" : `${comments.length} comments`}
+        </h2>
+        {comments.length > 0 && (
+          <ul aria-label="Comments" className="space-y-3">
+            {comments.map((c) => (
+              <CommentItem key={`${c.id}:${c.editedAt?.getTime() ?? 0}`} comment={c} mine={c.author.id === user?.id} />
+            ))}
+          </ul>
+        )}
+        {user ? (
+          <CommentForm problemId={problem.id} />
+        ) : (
+          <Link href={signInUrl(`/problems/${problem.id}`)} className="inline-block font-medium underline underline-offset-4">
+            Sign in to comment
+          </Link>
         )}
       </section>
     </article>
