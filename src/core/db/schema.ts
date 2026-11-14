@@ -1,4 +1,4 @@
-import { index, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { FREQUENCIES, IMPACTS } from "../problem-rules";
 
 /**
@@ -82,3 +82,13 @@ export const contributions = pgTable(
     index("contributions_user_idx").on(t.userId),
   ],
 ).enableRLS();
+
+/**
+ * Admin-tunable values (Validated thresholds, later Trending weights, …), one row per key.
+ * Code defaults in core/settings.ts apply when a row is missing.
+ */
+export const settings = pgTable("settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+}).enableRLS();

@@ -1,6 +1,8 @@
-import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, or, type SQL } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { FREQUENCIES, IMPACTS, LIMITS, type Frequency, type Impact } from "./problem-rules";
+import { getSettings, type Settings } from "./settings";
+import { facingCounts, validatedProblemIds } from "./validation";
 
 /** What the posting form sends. */
 export type ProblemInput = {
@@ -23,6 +25,10 @@ export type ProblemView = {
   impact: Impact;
   tags: string[];
   author: { id: string; name: string; avatarUrl: string | null };
+  /** People (not the author) who clicked "I face this too". */
+  facingCount: number;
+  /** Worked out from Contributions and the current thresholds; never stored. */
+  validated: boolean;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -125,19 +131,26 @@ export async function createProblem(db: Db, authorId: string, raw: ProblemInput)
   return { ok: true, problem: (await getProblem(db, id))! };
 }
 
-/** Loads full views for many Problems in two queries, keeping the given order. */
-async function loadViews(db: Db, ids: string[]): Promise<ProblemView[]> {
+/**
+ * Loads full views for many Problems with a few independent queries sent together, keeping the
+ * given order. Pass `settings` when the caller already read them, so one request uses one set.
+ */
+async function loadViews(db: Db, ids: string[], settings?: Settings): Promise<ProblemView[]> {
   if (ids.length === 0) return [];
-  const rows = await db
-    .select({ problem: schema.problems, author: schema.users })
-    .from(schema.problems)
-    .innerJoin(schema.users, eq(schema.users.id, schema.problems.authorId))
-    .where(inArray(schema.problems.id, ids));
-  const tagRows = await db
-    .select({ problemId: schema.problemTags.problemId, name: schema.tags.name })
-    .from(schema.problemTags)
-    .innerJoin(schema.tags, eq(schema.tags.id, schema.problemTags.tagId))
-    .where(inArray(schema.problemTags.problemId, ids));
+  const thresholds = settings ?? (await getSettings(db));
+  const [rows, tagRows, counts] = await Promise.all([
+    db
+      .select({ problem: schema.problems, author: schema.users })
+      .from(schema.problems)
+      .innerJoin(schema.users, eq(schema.users.id, schema.problems.authorId))
+      .where(inArray(schema.problems.id, ids)),
+    db
+      .select({ problemId: schema.problemTags.problemId, name: schema.tags.name })
+      .from(schema.problemTags)
+      .innerJoin(schema.tags, eq(schema.tags.id, schema.problemTags.tagId))
+      .where(inArray(schema.problemTags.problemId, ids)),
+    facingCounts(db, ids, thresholds),
+  ]);
 
   const tagsByProblem = new Map<string, string[]>();
   for (const t of tagRows) {
@@ -151,6 +164,7 @@ async function loadViews(db: Db, ids: string[]): Promise<ProblemView[]> {
     const row = byId.get(id);
     if (!row) return [];
     const { problem, author } = row;
+    const facing = counts.get(id) ?? { people: 0, validated: false };
     return [
       {
         id: problem.id,
@@ -162,6 +176,8 @@ async function loadViews(db: Db, ids: string[]): Promise<ProblemView[]> {
         impact: problem.impact,
         tags: (tagsByProblem.get(id) ?? []).sort(),
         author: { id: author.id, name: author.name, avatarUrl: author.avatarUrl },
+        facingCount: facing.people,
+        validated: facing.validated,
         createdAt: problem.createdAt,
         updatedAt: problem.updatedAt,
       },
@@ -204,26 +220,55 @@ function decodeCursor(raw: string | null | undefined): Cursor | null {
 
 export const FEED_PAGE_SIZE = 20;
 
-export type LatestPage = { problems: ProblemView[]; nextCursor: string | null };
+export type FeedPage = { problems: ProblemView[]; nextCursor: string | null };
+type PageOptions = { limit?: number; cursor?: string | null };
 
 /** Problems newest first, one page at a time. A missing or broken cursor starts from the newest. */
-export async function listLatestProblems(
+export async function listLatestProblems(db: Db, options: PageOptions = {}): Promise<FeedPage> {
+  return newestFirst(db, options);
+}
+
+/**
+ * Validated Problems only, newest first, one page at a time. Returns the thresholds it used, so
+ * the page can explain the rule with the same numbers that picked the list.
+ */
+export async function listValidatedProblems(
   db: Db,
-  { limit = FEED_PAGE_SIZE, cursor }: { limit?: number; cursor?: string | null } = {},
-): Promise<LatestPage> {
+  options: PageOptions = {},
+): Promise<FeedPage & { settings: Settings }> {
+  const settings = await getSettings(db);
+  const page = await newestFirst(db, options, settings, inArray(schema.problems.id, validatedProblemIds(db, settings)));
+  return { ...page, settings };
+}
+
+async function newestFirst(
+  db: Db,
+  { limit = FEED_PAGE_SIZE, cursor }: PageOptions,
+  settings?: Settings,
+  filter?: SQL,
+): Promise<FeedPage> {
   const after = decodeCursor(cursor);
   const p = schema.problems;
   const rows = await db
     .select({ id: p.id, createdAt: p.createdAt })
     .from(p)
-    .where(after ? or(lt(p.createdAt, after.createdAt), and(eq(p.createdAt, after.createdAt), lt(p.id, after.id))) : undefined)
+    .where(
+      and(
+        filter,
+        after ? or(lt(p.createdAt, after.createdAt), and(eq(p.createdAt, after.createdAt), lt(p.id, after.id))) : undefined,
+      ),
+    )
     .orderBy(desc(p.createdAt), desc(p.id))
     .limit(limit + 1); // one extra row tells us whether another page exists
 
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
-    problems: await loadViews(db, page.map((r) => r.id)),
+    problems: await loadViews(
+      db,
+      page.map((r) => r.id),
+      settings,
+    ),
     nextCursor: rows.length > limit && last ? encodeCursor(last) : null,
   };
 }

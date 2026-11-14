@@ -14,6 +14,12 @@ export const IMPACT_LABELS: Record<Impact, string> = {
   critical: "Critical",
 };
 
+/** "1 person", "10 people". */
+export const people = (n: number) => (n === 1 ? "1 person" : `${n} people`);
+
+/** "1 person faces this", "10 people face this". */
+export const facingText = (n: number) => `${people(n)} ${n === 1 ? "faces" : "face"} this`;
+
 // Dates are rendered on the server; show them in India time, where our users are.
 const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 export const formatDate = (d: Date) => dateFormat.format(d);

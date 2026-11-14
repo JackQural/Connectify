@@ -7,8 +7,8 @@ import { getSignedInUser } from "@/server/auth";
 import { signInUrl } from "@/server/auth-config";
 import { getDb } from "@/server/db";
 import { contributeAction, withdrawContributionAction } from "../actions";
-import { formatDate } from "../labels";
-import { ProblemMeta, TagList } from "../problem-card";
+import { facingText, formatDate } from "../labels";
+import { ProblemMeta, TagList, ValidatedBadge } from "../problem-card";
 import { ContributionForm } from "./contribution-form";
 
 async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["params"] }) {
@@ -26,6 +26,11 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
     <article className="space-y-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold sm:text-3xl">{problem.title}</h1>
+        {problem.validated && (
+          <div>
+            <ValidatedBadge />
+          </div>
+        )}
         <ProblemMeta problem={problem} />
         <TagList tags={problem.tags} />
       </header>
@@ -54,7 +59,8 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
 
       <section aria-labelledby="contributions-heading" className="space-y-4 border-t border-black/10 pt-6 dark:border-white/15">
         <h2 id="contributions-heading" className="text-xl font-bold">
-          {contributions.count === 1 ? "1 person faces this" : `${contributions.count} people face this`}
+          {/* Same author-excluding count that decides the Validated badge. */}
+          {facingText(problem.facingCount)}
         </h2>
 
         {!user ? (
