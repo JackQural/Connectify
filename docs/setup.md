@@ -45,3 +45,13 @@ npm run dev
 ```
 
 Open <http://localhost:3000>, click **Get started**, and sign in with Google or GitHub.
+
+## 8. Room files (Supabase Storage)
+
+In local mode files are saved under `.data/uploads`. On Supabase they go to a **private** bucket that only the server reads:
+
+1. In the Supabase dashboard open **Storage → New bucket**, name it `room-files`, and leave **Public bucket** off.
+2. Open **Project Settings → API keys** and copy the **secret** (service role) key into `.env.local` as `SUPABASE_SERVICE_ROLE_KEY`. Never put this key in anything the browser can see.
+3. Optional: set `SUPABASE_STORAGE_BUCKET` if you named the bucket differently.
+
+Members download through the app (`/clans/<clan>/rooms/<room>/files/<file>`), which checks membership before streaming the bytes, so the bucket needs no public access or storage policies.

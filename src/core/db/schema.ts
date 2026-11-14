@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { FREQUENCIES, IMPACTS } from "../problem-rules";
 
 /**
@@ -194,4 +194,43 @@ export const messages = pgTable(
   },
   // "Messages after (time, id)" for live updates is a range read on this index.
   (t) => [index("messages_room_time_idx").on(t.roomId, t.createdAt, t.id)],
+).enableRLS();
+
+export const taskStatus = pgEnum("task_status", ["todo", "doing", "done"]);
+
+/** A Room's task board. Status moves freely between the three columns. */
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    status: taskStatus("status").notNull().default("todo"),
+    /** Must be an active member of the Room's Clan (checked in core/tasks.ts). */
+    assigneeId: uuid("assignee_id").references(() => users.id, { onDelete: "set null" }),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("tasks_room_idx").on(t.roomId, t.createdAt)],
+).enableRLS();
+
+/** Files shared in a Room. The bytes live in storage under `storage_key`; this is the record members see. */
+export const roomFiles = pgTable(
+  "room_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    uploaderId: uuid("uploader_id").references(() => users.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    storageKey: text("storage_key").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("room_files_room_idx").on(t.roomId, t.createdAt)],
 ).enableRLS();

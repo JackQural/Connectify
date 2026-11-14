@@ -16,8 +16,8 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    // Wipe the test database before the server starts, so every run begins empty.
-    command: `node -e "require('fs').rmSync('.data/e2e-pglite',{recursive:true,force:true})" && npx next dev -p ${PORT}`,
+    // Wipe the test database and uploads before the server starts, so every run begins empty.
+    command: `node -e "for (const d of ['.data/e2e-pglite','.data/e2e-uploads']) require('fs').rmSync(d,{recursive:true,force:true})" && npx next dev -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     timeout: 180_000,
     reuseExistingServer: false,
@@ -25,6 +25,7 @@ export default defineConfig({
       E2E_TEST_AUTH: "1",
       DB_DRIVER: "pglite",
       PGLITE_DIR: ".data/e2e-pglite",
+      UPLOADS_DIR: ".data/e2e-uploads",
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
     },

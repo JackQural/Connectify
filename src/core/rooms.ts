@@ -29,7 +29,7 @@ export type RoomView = {
   problemId: string | null;
   createdAt: Date;
 };
-export type RoomPage = RoomView & { clan: { id: string; slug: string; name: string } };
+export type RoomPage = RoomView & { clan: { id: string; slug: string; name: string; ownerId: string } };
 
 export type MessageView = { id: string; roomId: string; body: string; author: Person; createdAt: Date };
 export type MessageCursor = { createdAt: Date; id: string };
@@ -48,6 +48,7 @@ const roomColumns = {
   clanId: rooms.clanId,
   clanSlug: clans.slug,
   clanName: clans.name,
+  clanOwnerId: clans.ownerId,
   kind: rooms.kind,
   name: sql<string>`coalesce(${problems.title}, ${rooms.name})`,
   problemId: rooms.problemId,
@@ -58,6 +59,7 @@ type RoomRow = {
   clanId: string;
   clanSlug: string;
   clanName: string;
+  clanOwnerId: string;
   kind: RoomKind;
   name: string;
   problemId: string | null;
@@ -97,11 +99,12 @@ export async function listRooms(db: Db, userId: string, clanId: string): Promise
 }
 
 export async function getRoom(db: Db, userId: string | null, roomId: string): Promise<RoomPage | null> {
-  const row = await visibleRoom(db, userId, roomId);
-  return row ? { ...roomView(row), clan: { id: row.clanId, slug: row.clanSlug, name: row.clanName } } : null;
+  const row = await memberRoom(db, userId, roomId);
+  return row ? { ...roomView(row), clan: { id: row.clanId, slug: row.clanSlug, name: row.clanName, ownerId: row.clanOwnerId } } : null;
 }
 
-async function visibleRoom(db: Db, userId: string | null, roomId: string) {
+/** The Room if the caller is an active member of its Clan, with the caller's user row; otherwise null. Shared by tasks and files. */
+export async function memberRoom(db: Db, userId: string | null, roomId: string) {
   if (!userId || !isUuid(roomId)) return null;
   const [row] = await visibleRooms(db, userId, eq(rooms.id, roomId));
   return row ?? null;
@@ -128,7 +131,7 @@ export async function listMessages(
   roomId: string,
   { after, since, limit = MESSAGES_SHOWN }: { after?: MessageCursor; since?: Date; limit?: number } = {},
 ): Promise<MessageView[] | null> {
-  if (!(await visibleRoom(db, userId, roomId))) return null;
+  if (!(await memberRoom(db, userId, roomId))) return null;
   const inRoom = eq(messages.roomId, roomId);
   const base = db.select({ message: messages, author: users }).from(messages).innerJoin(users, eq(users.id, messages.authorId));
 
@@ -153,7 +156,7 @@ export async function postMessage(db: Db, userId: string, roomId: string, rawBod
   if (body.length > CLAN_LIMITS.message.max)
     return { ok: false, error: `A message can be at most ${CLAN_LIMITS.message.max} characters.` };
   // The membership check also hands back the caller's user row, so the reply needs no extra lookup.
-  const room = await visibleRoom(db, userId, roomId);
+  const room = await memberRoom(db, userId, roomId);
   if (!room) return { ok: false, error: "not_found" };
 
   const [row] = await db.insert(messages).values({ roomId, authorId: userId, body }).returning();
