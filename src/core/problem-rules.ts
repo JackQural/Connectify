@@ -15,4 +15,5 @@ export const LIMITS = {
   workaround: { max: 2000 },
   tags: { min: 1, max: 5 },
   tag: { min: 2, max: 30 },
+  experience: { max: 2000 },
 } as const;

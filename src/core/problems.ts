@@ -171,8 +171,11 @@ async function loadViews(db: Db, ids: string[]): Promise<ProblemView[]> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Ids come from URLs; anything that is not a UUID can never match a row. */
+export const isUuid = (id: string) => UUID.test(id);
+
 export async function getProblem(db: Db, id: string): Promise<ProblemView | null> {
-  if (!UUID.test(id)) return null;
+  if (!isUuid(id)) return null;
   const [view] = await loadViews(db, [id]);
   return view ?? null;
 }
@@ -192,7 +195,7 @@ function decodeCursor(raw: string | null | undefined): Cursor | null {
   try {
     const [iso, id] = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
     const createdAt = new Date(iso);
-    if (typeof id !== "string" || !UUID.test(id) || Number.isNaN(createdAt.getTime())) return null;
+    if (typeof id !== "string" || !isUuid(id) || Number.isNaN(createdAt.getTime())) return null;
     return { createdAt, id };
   } catch {
     return null;
@@ -232,7 +235,7 @@ export async function listLatestProblems(
 export type UpdateResult = CreateResult | { ok: false; reason: "not_found" };
 
 export async function updateProblem(db: Db, userId: string, problemId: string, raw: ProblemInput): Promise<UpdateResult> {
-  if (!UUID.test(problemId)) return { ok: false, reason: "not_found" };
+  if (!isUuid(problemId)) return { ok: false, reason: "not_found" };
   const checked = validate(raw);
   if (!checked.ok) return checked;
   const input = checked.value;
@@ -265,7 +268,7 @@ export async function updateProblem(db: Db, userId: string, problemId: string, r
 
 /** Returns true if the author's Problem was deleted; false if it doesn't exist or isn't theirs. */
 export async function deleteProblem(db: Db, userId: string, problemId: string): Promise<boolean> {
-  if (!UUID.test(problemId)) return false;
+  if (!isUuid(problemId)) return false;
   const rows = await db
     .delete(schema.problems)
     .where(and(eq(schema.problems.id, problemId), eq(schema.problems.authorId, userId)))

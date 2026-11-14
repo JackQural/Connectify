@@ -1,6 +1,8 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { contribute, withdrawContribution } from "@/core/contributions";
 import { createProblem, deleteProblem, updateProblem, type ProblemInput } from "@/core/problems";
 import { getSignedInUser } from "@/server/auth";
 import { signInUrl } from "@/server/auth-config";
@@ -58,4 +60,29 @@ export async function deleteProblemAction(problemId: string): Promise<void> {
   const user = await requireUser(`/problems/${problemId}/edit`);
   await deleteProblem(await getDb(), user.id, problemId);
   redirect("/");
+}
+
+/** What the "I face this too" form shows after a submit. */
+export type ContributionFormState = { error: string | null; experience: string; attempt: number };
+
+export async function contributeAction(
+  problemId: string,
+  prev: ContributionFormState,
+  formData: FormData,
+): Promise<ContributionFormState> {
+  const user = await requireUser(`/problems/${problemId}`);
+  const experience = String(formData.get("experience") ?? "");
+  const result = await contribute(await getDb(), user.id, problemId, { experience });
+  if (!result.ok && "errors" in result) return { error: result.errors.experience, experience, attempt: prev.attempt + 1 };
+  if (!result.ok && result.reason === "not_found") redirect("/");
+  if (!result.ok)
+    return { error: "You posted this problem, so you can't add yourself to it.", experience, attempt: prev.attempt + 1 };
+  refresh();
+  return { error: null, experience: "", attempt: prev.attempt + 1 };
+}
+
+export async function withdrawContributionAction(problemId: string): Promise<void> {
+  const user = await requireUser(`/problems/${problemId}`);
+  await withdrawContribution(await getDb(), user.id, problemId);
+  refresh();
 }

@@ -1,15 +1,24 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getContributionSummary } from "@/core/contributions";
 import { getProblem } from "@/core/problems";
 import { getSignedInUser } from "@/server/auth";
+import { signInUrl } from "@/server/auth-config";
 import { getDb } from "@/server/db";
+import { contributeAction, withdrawContributionAction } from "../actions";
+import { formatDate } from "../labels";
 import { ProblemMeta, TagList } from "../problem-card";
+import { ContributionForm } from "./contribution-form";
 
 async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["params"] }) {
   const user = await getSignedInUser(); // also marks this as per-request
   const { id } = await params;
-  const problem = await getProblem(await getDb(), id);
+  const db = await getDb();
+  const [problem, contributions] = await Promise.all([
+    getProblem(db, id),
+    getContributionSummary(db, id, user?.id ?? null),
+  ]);
   if (!problem) notFound();
   const isAuthor = user?.id === problem.author.id;
 
@@ -42,6 +51,41 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
           Edit problem
         </Link>
       )}
+
+      <section aria-labelledby="contributions-heading" className="space-y-4 border-t border-black/10 pt-6 dark:border-white/15">
+        <h2 id="contributions-heading" className="text-xl font-bold">
+          {contributions.count === 1 ? "1 person faces this" : `${contributions.count} people face this`}
+        </h2>
+
+        {!user ? (
+          <Link href={signInUrl(`/problems/${problem.id}`)} className="inline-block font-medium underline underline-offset-4">
+            Sign in to say you face this too
+          </Link>
+        ) : isAuthor ? (
+          <p className="text-sm opacity-70">You posted this problem, so others say whether they face it.</p>
+        ) : (
+          <ContributionForm
+            // Contributing or undoing swaps the form, which also clears any old error message.
+            key={contributions.mine ? "contributed" : "not-contributed"}
+            contribute={contributeAction.bind(null, problem.id)}
+            withdraw={withdrawContributionAction.bind(null, problem.id)}
+            mine={contributions.mine}
+          />
+        )}
+
+        {contributions.experiences.length > 0 && (
+          <ul aria-label="Written experiences" className="space-y-3">
+            {contributions.experiences.map((e) => (
+              <li key={e.id} className="rounded-xl bg-black/[.03] p-4 dark:bg-white/[.06]">
+                <p className="whitespace-pre-line">{e.experience}</p>
+                <p className="mt-2 text-sm opacity-70">
+                  {e.author.name} · {formatDate(e.updatedAt)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </article>
   );
 }

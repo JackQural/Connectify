@@ -15,6 +15,13 @@
       "when": 1794604210335,
       "tag": "0001_problems",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794622114387,
+      "tag": "0002_contributions",
+      "breakpoints": true
     }
   ]
 }
