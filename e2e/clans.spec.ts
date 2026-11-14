@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInTo } from "./helpers";
+import { finishOnboardingIfAsked, signInTo } from "./helpers";
 
 test("create a Clan, approve a join request, and the Member leaves", async ({ page }, testInfo) => {
   const run = testInfo.project.name;
@@ -10,6 +10,7 @@ test("create a Clan, approve a join request, and the Member leaves", async ({ pa
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fclans%2Fnew$/);
   await page.getByLabel("Test sign-in (development only)").fill(`Owner ${run}`);
   await page.getByRole("button", { name: "Test sign-in" }).click();
+  await finishOnboardingIfAsked(page);
   await expect(page).toHaveURL(/\/clans\/new$/);
 
   // A too-short name is refused with what was typed kept.

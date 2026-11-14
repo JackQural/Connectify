@@ -1,17 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-async function signIn(page: Page, name: string, next = "/profile") {
-  await page.goto(`/sign-in?next=${encodeURIComponent(next)}`);
-  await page.getByLabel("Test sign-in (development only)").fill(name);
-  await page.getByRole("button", { name: "Test sign-in" }).click();
-  await expect(page).toHaveURL(new RegExp(`${next.replace(/[/]/g, "\\/")}$`));
-}
-
-async function signOut(page: Page) {
-  await page.goto("/profile");
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/$/);
-}
+import { expect, test } from "@playwright/test";
+import { finishOnboardingIfAsked, signInTo as signIn, signOut } from "./helpers";
 
 test("another member says they face a Problem too, writes their experience, then undoes it", async ({ page }, testInfo) => {
   const run = testInfo.project.name;
@@ -35,6 +23,7 @@ test("another member says they face a Problem too, writes their experience, then
   await page.getByRole("link", { name: "Sign in to say you face this too" }).click();
   await page.getByLabel("Test sign-in (development only)").fill(`Neighbour ${run}`);
   await page.getByRole("button", { name: "Test sign-in" }).click();
+  await finishOnboardingIfAsked(page);
   await expect(page).toHaveURL(new RegExp(`${problemPath}$`));
 
   // One click counts them; written experience shows in the list.

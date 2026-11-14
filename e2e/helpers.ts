@@ -1,11 +1,21 @@
 import { expect, type Page } from "@playwright/test";
 
-/** Signs in with the test-only form and lands on `path`. */
+/** Signs in with the test-only form and lands on `path`, finishing onboarding on the way if this account is new. */
 export async function signInTo(page: Page, name: string, path = "/profile") {
   await page.goto(`/sign-in?next=${encodeURIComponent(path)}`);
   await page.getByLabel("Test sign-in (development only)").fill(name);
   await page.getByRole("button", { name: "Test sign-in" }).click();
+  await finishOnboardingIfAsked(page);
   await expect(page).toHaveURL(new RegExp(`${path.replace(/[/]/g, "\\/")}$`));
+}
+
+/** A brand-new account is asked for skills and interests first; pick one of each and carry on. */
+export async function finishOnboardingIfAsked(page: Page) {
+  await page.waitForURL((u) => !u.pathname.startsWith("/sign-in"));
+  if (!new URL(page.url()).pathname.startsWith("/welcome")) return;
+  await page.getByRole("group", { name: "Your skills" }).getByText("Web development").click();
+  await page.getByRole("group", { name: "Your interests" }).getByText("Transport").click();
+  await page.getByRole("button", { name: "Continue" }).click();
 }
 
 export async function signOut(page: Page) {

@@ -1,17 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-async function signIn(page: Page, name: string) {
-  await page.goto("/sign-in");
-  await page.getByLabel("Test sign-in (development only)").fill(name);
-  await page.getByRole("button", { name: "Test sign-in" }).click();
-  await expect(page).toHaveURL(/\/profile$/);
-}
-
-async function signOut(page: Page) {
-  await page.goto("/profile");
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/$/);
-}
+import { expect, test } from "@playwright/test";
+import { signInTo as signIn, signOut } from "./helpers";
 
 test("post a Problem, see it in Latest, and only the author can edit or delete it", async ({ page }, testInfo) => {
   const run = testInfo.project.name;

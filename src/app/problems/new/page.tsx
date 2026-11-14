@@ -1,12 +1,10 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { getSignedInUser } from "@/server/auth";
-import { signInUrl } from "@/server/auth-config";
+import { requireUser } from "@/server/auth";
 import { createProblemAction } from "../actions";
 import { ProblemForm } from "../problem-form";
 
 async function SignedInForm() {
-  if (!(await getSignedInUser())) redirect(signInUrl("/problems/new"));
+  await requireUser("/problems/new");
   return <ProblemForm action={createProblemAction} submitLabel="Post problem" />;
 }
 

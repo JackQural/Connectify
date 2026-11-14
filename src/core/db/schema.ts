@@ -12,6 +12,8 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   email: text("email"),
   avatarUrl: text("avatar_url"),
+  /** Set when the person finished picking skills and interests; null means onboarding is still due. */
+  onboardedAt: timestamp("onboarded_at", { withTimezone: true, precision: 3 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS(); // server code uses the owner role; browsers get no direct access
@@ -251,4 +253,43 @@ export const comments = pgTable(
     editedAt: timestamp("edited_at", { withTimezone: true, precision: 3 }),
   },
   (t) => [index("comments_problem_idx").on(t.problemId, t.createdAt)],
+).enableRLS();
+
+/** Fixed, admin-editable lists people pick from during onboarding. */
+export const skills = pgTable("skills", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull().unique(),
+  sortOrder: integer("sort_order").notNull().default(0),
+}).enableRLS();
+
+export const interests = pgTable("interests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull().unique(),
+  sortOrder: integer("sort_order").notNull().default(0),
+}).enableRLS();
+
+export const userSkills = pgTable(
+  "user_skills",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    skillId: uuid("skill_id")
+      .notNull()
+      .references(() => skills.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.skillId] }), index("user_skills_skill_idx").on(t.skillId)],
+).enableRLS();
+
+export const userInterests = pgTable(
+  "user_interests",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    interestId: uuid("interest_id")
+      .notNull()
+      .references(() => interests.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.interestId] }), index("user_interests_interest_idx").on(t.interestId)],
 ).enableRLS();

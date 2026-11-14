@@ -15,6 +15,7 @@ const PROTECTED_PATHS = [
   /^\/problems\/[^/]+\/edit\/?$/,
   /^\/clans\/new\/?$/,
   /^\/clans\/[^/]+\/rooms(\/|$)/,
+  /^\/welcome\/?$/,
 ];
 
 /**
@@ -51,6 +52,11 @@ export function safeNextPath(raw: string | null | undefined): string {
 /** The sign-in page address that returns to `path` afterwards. */
 export function signInUrl(path: string): string {
   return `/sign-in?next=${encodeURIComponent(path)}`;
+}
+
+/** The onboarding step, which returns to `path` once skills and interests are picked. */
+export function welcomeUrl(path: string): string {
+  return `/welcome?next=${encodeURIComponent(path)}`;
 }
 
 /** Public address of the site; falls back to the request's own origin. */

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getUserByAuthId, type User } from "@/core/users";
-import { signInUrl, supabaseConfigured, TEST_AUTH_COOKIE, testAuthIdFromCookie } from "./auth-config";
+import { signInUrl, supabaseConfigured, TEST_AUTH_COOKIE, testAuthIdFromCookie, welcomeUrl } from "./auth-config";
 import { getDb } from "./db";
 
 export async function createSupabaseServerClient() {
@@ -44,9 +44,14 @@ export async function getSignedInUser(): Promise<User | null> {
   return getUserByAuthId(await getDb(), authId);
 }
 
-/** The signed-in user, or a redirect to sign-in that comes back to `returnTo`. For server actions and pages. */
+/**
+ * The signed-in user, or a redirect to sign-in that comes back to `returnTo`. Someone who has not
+ * finished onboarding is sent to pick their skills and interests first, then comes back too.
+ * For server actions and pages.
+ */
 export async function requireUser(returnTo: string): Promise<User> {
   const user = await getSignedInUser();
   if (!user) redirect(signInUrl(returnTo));
+  if (!user.onboardedAt && !returnTo.startsWith("/welcome")) redirect(welcomeUrl(returnTo));
   return user;
 }

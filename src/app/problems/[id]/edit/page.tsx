@@ -1,8 +1,7 @@
 import { Suspense } from "react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { getProblem } from "@/core/problems";
-import { getSignedInUser } from "@/server/auth";
-import { signInUrl } from "@/server/auth-config";
+import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { deleteProblemAction, updateProblemAction } from "../../actions";
 import { ProblemForm } from "../../problem-form";
@@ -10,8 +9,7 @@ import { DeleteButton } from "./delete-button";
 
 async function EditForm({ params }: { params: PageProps<"/problems/[id]/edit">["params"] }) {
   const { id } = await params;
-  const user = await getSignedInUser();
-  if (!user) redirect(signInUrl(`/problems/${id}/edit`));
+  const user = await requireUser(`/problems/${id}/edit`);
   const problem = await getProblem(await getDb(), id);
   if (!problem || problem.author.id !== user.id) notFound();
 

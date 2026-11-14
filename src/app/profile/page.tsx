@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { clansOf } from "@/core/clans";
+import { getProfilePicks } from "@/core/profiles";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 
 async function ProfileCard() {
   const user = await requireUser("/profile");
-  const clans = await clansOf(await getDb(), user.id);
+  const db = await getDb();
+  const [clans, picks] = await Promise.all([clansOf(db, user.id), getProfilePicks(db, user.id)]);
 
   return (
     <div className="space-y-6">
@@ -27,6 +29,19 @@ async function ProfileCard() {
           {user.email && <p className="opacity-70">{user.email}</p>}
         </div>
       </div>
+
+      <section aria-labelledby="my-picks" className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="my-picks" className="text-lg font-semibold">
+            Skills and interests
+          </h2>
+          <Link href="/profile/edit" className="text-sm underline underline-offset-4">
+            Edit
+          </Link>
+        </div>
+        <PickList label="Skills" names={picks.skills.map((s) => s.name)} />
+        <PickList label="Interests" names={picks.interests.map((i) => i.name)} />
+      </section>
 
       <section aria-labelledby="my-clans" className="space-y-2">
         <h2 id="my-clans" className="text-lg font-semibold">
@@ -58,6 +73,25 @@ async function ProfileCard() {
           Sign out
         </button>
       </form>
+    </div>
+  );
+}
+
+function PickList({ label, names }: { label: string; names: string[] }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-sm font-medium opacity-70">{label}:</span>
+      {names.length === 0 ? (
+        <span className="text-sm opacity-60">none yet</span>
+      ) : (
+        <ul aria-label={label} className="flex flex-wrap gap-2">
+          {names.map((n) => (
+            <li key={n} className="rounded-full bg-black/5 px-3 py-0.5 text-sm dark:bg-white/10">
+              {n}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { getContributionSummary } from "@/core/contributions";
 import { getProblem } from "@/core/problems";
 import { clansWorkingOn } from "@/core/rooms";
 import { getSignedInUser } from "@/server/auth";
-import { signInUrl } from "@/server/auth-config";
+import { signInUrl, welcomeUrl } from "@/server/auth-config";
 import { getDb } from "@/server/db";
 import { openRoomAction } from "../../clans/rooms-actions";
 import { contributeAction, withdrawContributionAction } from "../actions";
@@ -30,6 +30,9 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
   ]);
   if (!problem) notFound();
   const isAuthor = user?.id === problem.author.id;
+  const here = `/problems/${problem.id}`;
+  // Someone who signed in but skipped onboarding is asked to finish it before posting anything here.
+  const needsOnboarding = Boolean(user && !user.onboardedAt);
   // Clans I own that have not opened a Room for this Problem yet.
   const alreadyWorking = new Set(working.map((w) => w.id));
   const canOpenWith = myClans.filter((c) => c.role === "owner" && !alreadyWorking.has(c.id));
@@ -102,9 +105,11 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
         </h2>
 
         {!user ? (
-          <Link href={signInUrl(`/problems/${problem.id}`)} className="inline-block font-medium underline underline-offset-4">
+          <Link href={signInUrl(here)} className="inline-block font-medium underline underline-offset-4">
             Sign in to say you face this too
           </Link>
+        ) : needsOnboarding ? (
+          <FinishSetupLink here={here} />
         ) : isAuthor ? (
           <p className="text-sm opacity-70">You posted this problem, so others say whether they face it.</p>
         ) : (
@@ -142,15 +147,25 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
             ))}
           </ul>
         )}
-        {user ? (
-          <CommentForm problemId={problem.id} />
-        ) : (
-          <Link href={signInUrl(`/problems/${problem.id}`)} className="inline-block font-medium underline underline-offset-4">
+        {!user ? (
+          <Link href={signInUrl(here)} className="inline-block font-medium underline underline-offset-4">
             Sign in to comment
           </Link>
+        ) : needsOnboarding ? (
+          <FinishSetupLink here={here} />
+        ) : (
+          <CommentForm problemId={problem.id} />
         )}
       </section>
     </article>
+  );
+}
+
+function FinishSetupLink({ here }: { here: string }) {
+  return (
+    <Link href={welcomeUrl(here)} className="inline-block font-medium underline underline-offset-4">
+      Finish setting up your profile to join in
+    </Link>
   );
 }
 
