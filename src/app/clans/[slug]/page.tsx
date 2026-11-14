@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getClan, type Person } from "@/core/clans";
+import { listRooms } from "@/core/rooms";
 import { getSignedInUser } from "@/server/auth";
 import { signInUrl } from "@/server/auth-config";
 import { getDb } from "@/server/db";
@@ -30,9 +31,12 @@ function PersonRow({ person, children }: { person: Person; children?: React.Reac
 async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["params"] }) {
   const user = await getSignedInUser(); // also marks this as per-request
   const { slug } = await params;
-  const clan = await getClan(await getDb(), slug, user?.id ?? null);
+  const db = await getDb();
+  const clan = await getClan(db, slug, user?.id ?? null);
   if (!clan) notFound();
   const here = `/clans/${clan.slug}`;
+  const inClan = clan.viewer === "owner" || clan.viewer === "member";
+  const rooms = inClan && user ? (await listRooms(db, user.id, clan.id)) ?? [] : [];
 
   return (
     <article className="space-y-8">
@@ -46,6 +50,28 @@ async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["para
           {clan.description && <p className="whitespace-pre-line opacity-90">{clan.description}</p>}
         </div>
       </header>
+
+      {inClan && (
+        <section aria-labelledby="rooms-heading" className="space-y-3">
+          <h2 id="rooms-heading" className="text-xl font-bold">
+            Rooms
+          </h2>
+          <p className="text-sm opacity-70">Only members can see Rooms. The Owner opens a Room for a Problem from that Problem&apos;s page.</p>
+          <ul aria-label="Rooms" className="grid gap-2 sm:grid-cols-2">
+            {rooms.map((r) => (
+              <li key={r.id}>
+                <Link
+                  href={`${here}/rooms/${r.id}`}
+                  className="block rounded-xl border border-black/10 px-4 py-3 hover:bg-black/[.03] dark:border-white/15 dark:hover:bg-white/[.06]"
+                >
+                  <span className="font-medium">{r.name}</span>
+                  <span className="block text-xs opacity-60">{r.kind === "general" ? "General chat" : "Problem Room"}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-label="Your membership" className="rounded-xl border border-black/10 p-4 dark:border-white/15">
         {!user ? (

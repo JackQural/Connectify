@@ -1,36 +1,45 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { clansOf } from "@/core/clans";
 import { getContributionSummary } from "@/core/contributions";
 import { getProblem } from "@/core/problems";
+import { clansWorkingOn } from "@/core/rooms";
 import { getSignedInUser } from "@/server/auth";
 import { signInUrl } from "@/server/auth-config";
 import { getDb } from "@/server/db";
+import { openRoomAction } from "../../clans/rooms-actions";
 import { contributeAction, withdrawContributionAction } from "../actions";
 import { facingText, formatDate } from "../labels";
-import { ProblemMeta, TagList, ValidatedBadge } from "../problem-card";
+import { ProblemMeta, StatusBadge, TagList, ValidatedBadge } from "../problem-card";
 import { ContributionForm } from "./contribution-form";
+import { OpenRoomForm } from "./open-room-form";
 
 async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["params"] }) {
   const user = await getSignedInUser(); // also marks this as per-request
   const { id } = await params;
   const db = await getDb();
-  const [problem, contributions] = await Promise.all([
+  const [problem, contributions, working, myClans] = await Promise.all([
     getProblem(db, id),
     getContributionSummary(db, id, user?.id ?? null),
+    clansWorkingOn(db, id),
+    user ? clansOf(db, user.id) : Promise.resolve([]),
   ]);
   if (!problem) notFound();
   const isAuthor = user?.id === problem.author.id;
+  // Clans I own that have not opened a Room for this Problem yet.
+  const alreadyWorking = new Set(working.map((w) => w.id));
+  const canOpenWith = myClans.filter((c) => c.role === "owner" && !alreadyWorking.has(c.id));
+  const myClanIds = new Set(myClans.map((c) => c.id));
 
   return (
     <article className="space-y-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold sm:text-3xl">{problem.title}</h1>
-        {problem.validated && (
-          <div>
-            <ValidatedBadge />
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <StatusBadge status={problem.status} />
+          {problem.validated && <ValidatedBadge />}
+        </div>
         <ProblemMeta problem={problem} />
         <TagList tags={problem.tags} />
       </header>
@@ -56,6 +65,32 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
           Edit problem
         </Link>
       )}
+
+      <section aria-labelledby="clans-heading" className="space-y-3 border-t border-black/10 pt-6 dark:border-white/15">
+        <h2 id="clans-heading" className="text-xl font-bold">
+          Clans working on this
+        </h2>
+        {working.length === 0 ? (
+          <p className="text-sm opacity-70">No Clan has picked this up yet.</p>
+        ) : (
+          <ul aria-label="Clans working on this" className="space-y-2">
+            {working.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center gap-2">
+                <Link href={`/clans/${w.slug}`} className="font-medium underline-offset-4 hover:underline">
+                  {w.name}
+                </Link>
+                <span className="text-sm opacity-70">is working on this</span>
+                {myClanIds.has(w.id) && (
+                  <Link href={`/clans/${w.slug}/rooms/${w.roomId}`} className="text-sm underline underline-offset-4">
+                    Open the Room
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canOpenWith.length > 0 && <OpenRoomForm action={openRoomAction.bind(null, problem.id)} clans={canOpenWith} />}
+      </section>
 
       <section aria-labelledby="contributions-heading" className="space-y-4 border-t border-black/10 pt-6 dark:border-white/15">
         <h2 id="contributions-heading" className="text-xl font-bold">

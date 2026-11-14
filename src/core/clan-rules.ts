@@ -2,4 +2,5 @@
 export const CLAN_LIMITS = {
   name: { min: 3, max: 40 },
   description: { max: 1000 },
+  message: { max: 2000 },
 } as const;

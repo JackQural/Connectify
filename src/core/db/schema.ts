@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { FREQUENCIES, IMPACTS } from "../problem-rules";
 
@@ -149,4 +150,48 @@ export const clanMembers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.clanId, t.userId] }), index("clan_members_user_idx").on(t.userId)],
+).enableRLS();
+
+export const roomKind = pgEnum("room_kind", ["general", "problem"]);
+
+/**
+ * A Clan's working space: one General room per Clan, plus at most one Room per Problem the Clan
+ * works on. Rooms and everything in them are visible to the Clan's members only.
+ */
+export const rooms = pgTable(
+  "rooms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clanId: uuid("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
+    kind: roomKind("kind").notNull(),
+    /** Set for Problem Rooms, null for the General room. */
+    problemId: uuid("problem_id").references(() => problems.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("rooms_clan_problem_idx").on(t.clanId, t.problemId),
+    uniqueIndex("rooms_one_general_idx").on(t.clanId).where(sql`${t.kind} = 'general'`),
+    index("rooms_problem_idx").on(t.problemId),
+  ],
+).enableRLS();
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    roomId: uuid("room_id")
+      .notNull()
+      .references(() => rooms.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  // "Messages after (time, id)" for live updates is a range read on this index.
+  (t) => [index("messages_room_time_idx").on(t.roomId, t.createdAt, t.id)],
 ).enableRLS();

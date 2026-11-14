@@ -1,7 +1,9 @@
 import { and, asc, count, eq } from "drizzle-orm";
+import { ownerCheck } from "./clan-access";
 import { CLAN_LIMITS } from "./clan-rules";
 import { schema, type Db } from "./db";
 import { isUuid, normaliseTag } from "./problems";
+import { createGeneralRoom } from "./rooms";
 
 const { clans, clanMembers, users } = schema;
 
@@ -83,6 +85,7 @@ export async function createClan(db: Db, ownerId: string, raw: ClanInput): Promi
     const clan = await db.transaction(async (tx) => {
       const [row] = await tx.insert(clans).values({ slug, name, description, avatarUrl, ownerId }).returning();
       await tx.insert(clanMembers).values({ clanId: row.id, userId: ownerId, status: "active" });
+      await createGeneralRoom(tx, row.id, ownerId);
       return row;
     });
     return { ok: true, clan: { ...summaryOf(clan), memberCount: 1 } };
@@ -218,13 +221,6 @@ export async function leaveClan(db: Db, userId: string, clanId: string): Promise
 
 // ---- Owner-only -----------------------------------------------------------------------------
 // Each action first checks the caller owns the Clan, then changes exactly the row it means to.
-
-async function ownerCheck(db: Db, callerId: string, clanId: string): Promise<{ ok: true; ownerId: string } | { ok: false; reason: "not_found" | "not_owner" }> {
-  if (!isUuid(clanId)) return { ok: false, reason: "not_found" };
-  const [clan] = await db.select({ ownerId: clans.ownerId }).from(clans).where(eq(clans.id, clanId));
-  if (!clan) return { ok: false, reason: "not_found" };
-  return clan.ownerId === callerId ? { ok: true, ownerId: clan.ownerId } : { ok: false, reason: "not_owner" };
-}
 
 const memberRow = (clanId: string, userId: string, status: "pending" | "active") =>
   and(eq(clanMembers.clanId, clanId), eq(clanMembers.userId, userId), eq(clanMembers.status, status));

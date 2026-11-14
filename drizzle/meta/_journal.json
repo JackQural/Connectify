@@ -43,6 +43,13 @@
       "when": 1794626001978,
       "tag": "0005_clans",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794628130151,
+      "tag": "0006_rooms",
+      "breakpoints": true
     }
   ]
 }

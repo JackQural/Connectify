@@ -4,13 +4,22 @@
 
 **Blocked by:** 03, 13
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Only the Owner can open a Room; at most one Room per Clan per Problem
-- [ ] Room has real-time chat, private to Clan members
-- [ ] Problem status derived: Being solved when any Clan has a Room for it (Open otherwise)
-- [ ] Problem page lists Clans working on it ("Clan X is also working on this")
-- [ ] Opening a Room counts as Trending activity
-- [ ] Domain tests cover: Owner-only, one-per-pair, status derivation, privacy
+- [x] Only the Owner can open a Room; at most one Room per Clan per Problem
+- [x] Room has real-time chat, private to Clan members
+- [x] Problem status derived: Being solved when any Clan has a Room for it (Open otherwise)
+- [x] Problem page lists Clans working on it ("Clan X is also working on this")
+- [x] Opening a Room counts as Trending activity
+- [x] Domain tests cover: Owner-only, one-per-pair, status derivation, privacy
 
 Spec: `.scratch/connectify-v1/spec.md`
+
+## Comments
+
+- Done together with ticket 13. The Owner opens a Room from the **Problem page** ("Work on this in your Clan" → pick a Clan → Open a Room); Clans that already have a Room for that Problem are not offered. The Clan page lists its Rooms for members.
+- One Room per (Clan, Problem) is a unique index; a lost race reports the Room that won (`already_open` with its id). `openRoom` reuses the shared `ownerCheck` from `src/core/clan-access.ts`.
+- A Problem Room is named after the Problem's *current* title (read with a join), so renaming the Problem renames the Room.
+- Problem status is derived in `loadProblemViews`: `being_solved` if any Room exists for it, else `open`. Shown as a badge on cards and the Problem page. A later ticket adds `solved`.
+- Opening a Room records `room_opened` activity; `trending_weight_room_opened = 2` was added to settings (seeded by migration). The Trending ranking itself was untouched, as ticket 11 promised.
+- Tests: `src/core/rooms.test.ts` (Owner-only, one per pair, status flip, Clans working on it, Trending) and the journey in `e2e/rooms.spec.ts` (open a Room from the Problem page, see "Being solved" and the Clan's name, chat live).

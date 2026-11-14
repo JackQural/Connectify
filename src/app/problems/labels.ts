@@ -1,4 +1,5 @@
 import type { Frequency, Impact } from "@/core/problem-rules";
+import type { ProblemStatus } from "@/core/problems";
 
 export const FREQUENCY_LABELS: Record<Frequency, string> = {
   daily: "Every day",
@@ -12,6 +13,11 @@ export const IMPACT_LABELS: Record<Impact, string> = {
   medium: "Medium",
   high: "High",
   critical: "Critical",
+};
+
+export const STATUS_LABELS: Record<ProblemStatus, string> = {
+  open: "Open",
+  being_solved: "Being solved",
 };
 
 /** "1 person", "10 people". */

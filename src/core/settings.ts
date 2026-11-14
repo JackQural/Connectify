@@ -10,6 +10,7 @@ export const SETTING_DEFAULTS = {
   validated_min_people: 10,
   validated_min_written: 3,
   trending_weight_contribution: 1,
+  trending_weight_room_opened: 2,
 } as const;
 
 /** Trending weights are open-ended: any `trending_weight_<kind>` is allowed, so new activity kinds need no code change here. */

@@ -1,6 +1,6 @@
 import Link from "next/link";
-import type { ProblemView } from "@/core/problems";
-import { FREQUENCY_LABELS, IMPACT_LABELS, facingText, formatDate } from "./labels";
+import type { ProblemStatus, ProblemView } from "@/core/problems";
+import { FREQUENCY_LABELS, IMPACT_LABELS, STATUS_LABELS, facingText, formatDate } from "./labels";
 
 export function TagList({ tags }: { tags: string[] }) {
   return (
@@ -31,12 +31,25 @@ export function ValidatedBadge() {
   );
 }
 
-/** "12 face this" plus the Validated badge when earned. */
+/** "Being solved" once a Clan has a Room for it; "Open" is the default and not shown on cards. */
+export function StatusBadge({ status }: { status: ProblemStatus }) {
+  if (status === "open") {
+    return <span className="rounded-full bg-black/5 px-2.5 py-0.5 text-sm font-medium dark:bg-white/10">{STATUS_LABELS.open}</span>;
+  }
+  return (
+    <span className="rounded-full bg-sky-600/10 px-2.5 py-0.5 text-sm font-medium text-sky-800 dark:bg-sky-400/15 dark:text-sky-300">
+      {STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+/** "12 face this" plus the Validated and status badges when earned. */
 export function FacingLine({ problem }: { problem: ProblemView }) {
   return (
     <p className="flex flex-wrap items-center gap-2 text-sm">
       <span className="opacity-80">{facingText(problem.facingCount)}</span>
       {problem.validated && <ValidatedBadge />}
+      {problem.status !== "open" && <StatusBadge status={problem.status} />}
     </p>
   );
 }

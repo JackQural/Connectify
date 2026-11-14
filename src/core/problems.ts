@@ -29,9 +29,13 @@ export type ProblemView = {
   facingCount: number;
   /** Worked out from Contributions and the current thresholds; never stored. */
   validated: boolean;
+  /** Derived: being_solved once any Clan has opened a Room for it. */
+  status: ProblemStatus;
   createdAt: Date;
   updatedAt: Date;
 };
+
+export type ProblemStatus = "open" | "being_solved";
 
 export type CreateResult = { ok: true; problem: ProblemView } | { ok: false; errors: Record<string, string> };
 
@@ -138,7 +142,7 @@ export async function createProblem(db: Db, authorId: string, raw: ProblemInput)
 export async function loadProblemViews(db: Db, ids: string[], settings?: Settings): Promise<ProblemView[]> {
   if (ids.length === 0) return [];
   const thresholds = settings ?? (await getSettings(db));
-  const [rows, tagRows, counts] = await Promise.all([
+  const [rows, tagRows, counts, roomRows] = await Promise.all([
     db
       .select({ problem: schema.problems, author: schema.users })
       .from(schema.problems)
@@ -150,7 +154,12 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
       .innerJoin(schema.tags, eq(schema.tags.id, schema.problemTags.tagId))
       .where(inArray(schema.problemTags.problemId, ids)),
     facingCounts(db, ids, thresholds),
+    db
+      .selectDistinct({ problemId: schema.rooms.problemId })
+      .from(schema.rooms)
+      .where(inArray(schema.rooms.problemId, ids)),
   ]);
+  const beingSolved = new Set(roomRows.map((r) => r.problemId));
 
   const tagsByProblem = new Map<string, string[]>();
   for (const t of tagRows) {
@@ -178,6 +187,7 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
         author: { id: author.id, name: author.name, avatarUrl: author.avatarUrl },
         facingCount: facing.people,
         validated: facing.validated,
+        status: beingSolved.has(id) ? "being_solved" : "open",
         createdAt: problem.createdAt,
         updatedAt: problem.updatedAt,
       },

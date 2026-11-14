@@ -9,7 +9,13 @@ export const TEST_AUTH_COOKIE = "cx_test_auth";
 export const TEST_AUTH_PREFIX = "test|";
 
 /** Pages that need a signed-in user. Problem pages themselves stay public. */
-const PROTECTED_PATHS = [/^\/profile(\/|$)/, /^\/problems\/new\/?$/, /^\/problems\/[^/]+\/edit\/?$/, /^\/clans\/new\/?$/];
+const PROTECTED_PATHS = [
+  /^\/profile(\/|$)/,
+  /^\/problems\/new\/?$/,
+  /^\/problems\/[^/]+\/edit\/?$/,
+  /^\/clans\/new\/?$/,
+  /^\/clans\/[^/]+\/rooms(\/|$)/,
+];
 
 /**
  * Test-only sign-in for browser tests. Never available in production builds,
