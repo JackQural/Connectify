@@ -113,3 +113,40 @@ export const activities = pgTable(
     index("activities_problem_kind_actor_idx").on(t.problemId, t.kind, t.actorId),
   ],
 ).enableRLS();
+
+export const clanMemberStatus = pgEnum("clan_member_status", ["pending", "active"]);
+
+/** A group of people who solve Problems together. One Owner, many Members. */
+export const clans = pgTable("clans", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** URL name, derived from `name`; unique ignoring case, spacing and punctuation. */
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  avatarUrl: text("avatar_url"),
+  ownerId: uuid("owner_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+}).enableRLS();
+
+/**
+ * Who is in a Clan. The Owner has an active row too, so "members of" and "Clans of" are one query
+ * each; who the Owner is comes only from clans.owner_id. A join request is a `pending` row;
+ * approving makes it `active`; rejecting, removing and leaving delete it.
+ */
+export const clanMembers = pgTable(
+  "clan_members",
+  {
+    clanId: uuid("clan_id")
+      .notNull()
+      .references(() => clans.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: clanMemberStatus("status").notNull().default("pending"),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.clanId, t.userId] }), index("clan_members_user_idx").on(t.userId)],
+).enableRLS();

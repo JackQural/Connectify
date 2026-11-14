@@ -27,9 +27,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Link href="/" className="text-lg font-semibold">
               Connectify
             </Link>
-            <Link href="/profile" className="text-sm underline-offset-4 hover:underline">
-              My profile
-            </Link>
+            <div className="flex items-center gap-5 text-sm">
+              <Link href="/clans" className="underline-offset-4 hover:underline">
+                Clans
+              </Link>
+              <Link href="/profile" className="underline-offset-4 hover:underline">
+                My profile
+              </Link>
+            </div>
           </nav>
         </header>
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>

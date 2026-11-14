@@ -1,8 +1,9 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getUserByAuthId, type User } from "@/core/users";
-import { supabaseConfigured, TEST_AUTH_COOKIE, testAuthIdFromCookie } from "./auth-config";
+import { signInUrl, supabaseConfigured, TEST_AUTH_COOKIE, testAuthIdFromCookie } from "./auth-config";
 import { getDb } from "./db";
 
 export async function createSupabaseServerClient() {
@@ -41,4 +42,11 @@ export async function getSignedInUser(): Promise<User | null> {
   const authId = await currentAuthId();
   if (!authId) return null;
   return getUserByAuthId(await getDb(), authId);
+}
+
+/** The signed-in user, or a redirect to sign-in that comes back to `returnTo`. For server actions and pages. */
+export async function requireUser(returnTo: string): Promise<User> {
+  const user = await getSignedInUser();
+  if (!user) redirect(signInUrl(returnTo));
+  return user;
 }

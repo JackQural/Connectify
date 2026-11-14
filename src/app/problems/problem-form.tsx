@@ -11,10 +11,10 @@ type Props = {
   submitLabel: string;
 };
 
-const input =
+export const input =
   "w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 dark:border-white/20 aria-[invalid=true]:border-red-500";
 
-function Field({
+export function Field({
   id,
   label,
   hint,

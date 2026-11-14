@@ -4,8 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { contribute, withdrawContribution } from "@/core/contributions";
 import { createProblem, deleteProblem, updateProblem, type ProblemInput } from "@/core/problems";
-import { getSignedInUser } from "@/server/auth";
-import { signInUrl } from "@/server/auth-config";
+import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 
 /** What the form shows after a failed submit: the errors, plus what the person typed. */
@@ -31,12 +30,6 @@ function readForm(formData: FormData): { input: ProblemInput; values: Record<str
       tags: values.tags.split(","),
     },
   };
-}
-
-async function requireUser(returnTo: string) {
-  const user = await getSignedInUser();
-  if (!user) redirect(signInUrl(returnTo));
-  return user;
 }
 
 export async function createProblemAction(prev: FormState, formData: FormData): Promise<FormState> {

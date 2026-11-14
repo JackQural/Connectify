@@ -36,6 +36,13 @@
       "when": 1794624109969,
       "tag": "0004_activities",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794626001978,
+      "tag": "0005_clans",
+      "breakpoints": true
     }
   ]
 }
