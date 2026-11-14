@@ -92,3 +92,24 @@ export const settings = pgTable("settings", {
   value: jsonb("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
 }).enableRLS();
+
+/**
+ * Activity log that feeds Trending. Any feature adds rows with its own `kind`
+ * ("contribution", later "solution", "room_opened", …); the ranking never lists kinds.
+ */
+export const activities = pgTable(
+  "activities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("activities_recent_idx").on(t.createdAt.desc()),
+    index("activities_problem_kind_actor_idx").on(t.problemId, t.kind, t.actorId),
+  ],
+).enableRLS();

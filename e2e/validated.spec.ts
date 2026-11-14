@@ -1,11 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { signInTo } from "./helpers";
 
-async function signInTo(page: Page, name: string, path: string) {
-  await page.goto(`/sign-in?next=${encodeURIComponent(path)}`);
-  await page.getByLabel("Test sign-in (development only)").fill(name);
-  await page.getByRole("button", { name: "Test sign-in" }).click();
-  await expect(page).toHaveURL(new RegExp(`${path}$`));
-}
 
 // Edge cases of the thresholds live in the core tests (src/core/validation.test.ts).
 // This walks the real journey once with the default settings: 10 people, 3 of them writing.

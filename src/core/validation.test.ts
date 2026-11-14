@@ -82,7 +82,7 @@ describe("Validated Problems", () => {
   });
 
   it("follow the thresholds in settings", async () => {
-    expect(await getSettings(db)).toEqual({ validated_min_people: 10, validated_min_written: 3 });
+    expect(await getSettings(db)).toMatchObject({ validated_min_people: 10, validated_min_written: 3 });
     await facedBy(problemId, 5, 1);
     expect(await isValidated(problemId)).toBe(false);
 

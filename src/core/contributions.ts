@@ -2,8 +2,10 @@ import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { LIMITS } from "./problem-rules";
 import { isUuid } from "./problems";
+import { recordActivity, removeActivity } from "./trending";
 
 const { contributions } = schema;
+const ACTIVITY_KIND = "contribution";
 
 export type ContributionInput = { experience?: string | null };
 
@@ -53,15 +55,21 @@ export async function contribute(
   if (problem.authorId === userId) return { ok: false, reason: "own_problem" };
 
   try {
-    await db
-      .insert(contributions)
-      .values({ problemId, userId, experience })
-      .onConflictDoUpdate({
-        target: [contributions.problemId, contributions.userId],
-        set: { experience, updatedAt: sql`now()` },
-        // Saving the same text again changes nothing, so it keeps its place in the list.
-        setWhere: sql`${contributions.experience} is distinct from excluded.experience`,
-      });
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(contributions)
+        .values({ problemId, userId, experience })
+        .onConflictDoUpdate({
+          target: [contributions.problemId, contributions.userId],
+          set: { experience, updatedAt: sql`now()` },
+          // Saving the same text again changes nothing, so it keeps its place in the list.
+          setWhere: sql`${contributions.experience} is distinct from excluded.experience`,
+        })
+        // Postgres idiom: xmax is 0 on a freshly inserted row, non-zero on an updated one.
+        .returning({ isNew: sql<boolean>`(xmax = 0)` });
+      // Only a new "I face this too" is activity; editing the text is not.
+      if (row?.isNew) await recordActivity(tx, { problemId, kind: ACTIVITY_KIND, actorId: userId });
+    });
   } catch (error) {
     // The Problem was deleted between the check above and the insert.
     if (isForeignKeyViolation(error)) return { ok: false, reason: "not_found" };
@@ -80,11 +88,16 @@ function isForeignKeyViolation(error: unknown): boolean {
 /** Undo "I face this too". Only ever removes the caller's own Contribution. */
 export async function withdrawContribution(db: Db, userId: string, problemId: string): Promise<boolean> {
   if (!isUuid(problemId)) return false;
-  const removed = await db
-    .delete(contributions)
-    .where(and(eq(contributions.problemId, problemId), eq(contributions.userId, userId)))
-    .returning({ id: contributions.id });
-  return removed.length > 0;
+  return db.transaction(async (tx) => {
+    const removed = await tx
+      .delete(contributions)
+      .where(and(eq(contributions.problemId, problemId), eq(contributions.userId, userId)))
+      .returning({ id: contributions.id });
+    if (removed.length === 0) return false;
+    // Undo takes the activity back too, so clicking on and off cannot push a Problem up Trending.
+    await removeActivity(tx, { problemId, kind: ACTIVITY_KIND, actorId: userId });
+    return true;
+  });
 }
 
 export async function getContributionSummary(

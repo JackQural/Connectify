@@ -9,22 +9,42 @@ import { schema, type Db } from "./db";
 export const SETTING_DEFAULTS = {
   validated_min_people: 10,
   validated_min_written: 3,
+  trending_weight_contribution: 1,
 } as const;
 
-export type SettingKey = keyof typeof SETTING_DEFAULTS;
-export type Settings = Record<SettingKey, number>;
+/** Trending weights are open-ended: any `trending_weight_<kind>` is allowed, so new activity kinds need no code change here. */
+export const TRENDING_WEIGHT_PREFIX = "trending_weight_";
 
-const isSettingKey = (key: string): key is SettingKey => Object.hasOwn(SETTING_DEFAULTS, key);
-const isValidValue = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 1;
+export type SettingKey = keyof typeof SETTING_DEFAULTS;
+/** The fixed keys always exist; a weight for a kind exists only if a row or default does, so read weights via trendingWeights(). */
+export type Settings = Record<SettingKey, number> & Partial<Record<`${typeof TRENDING_WEIGHT_PREFIX}${string}`, number>>;
+
+/** Activity kinds are short snake_case words ("contribution", "room_opened"), the same shape recordActivity uses. */
+const KIND = /^[a-z][a-z0-9_]{0,29}$/;
+const isWeightKey = (key: string) => key.startsWith(TRENDING_WEIGHT_PREFIX) && KIND.test(key.slice(TRENDING_WEIGHT_PREFIX.length));
+const isSettingKey = (key: string): key is SettingKey => Object.hasOwn(SETTING_DEFAULTS, key) || isWeightKey(key);
+/** Thresholds need at least 1; a weight may be 0 to switch a kind of activity off. */
+const minFor = (key: string) => (isWeightKey(key) ? 0 : 1);
+const isValidValue = (key: string, value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= minFor(key);
 
 /** Current settings: stored values over code defaults. A broken stored value falls back to the default. */
 export async function getSettings(db: Db): Promise<Settings> {
   const rows = await db.select().from(schema.settings);
   const result: Settings = { ...SETTING_DEFAULTS };
   for (const { key, value } of rows) {
-    if (isSettingKey(key) && isValidValue(value)) result[key] = value;
+    if (isSettingKey(key) && isValidValue(key, value)) result[key] = value;
   }
   return result;
+}
+
+/** The Trending weight of each activity kind that has a setting, e.g. { contribution: 1 }. */
+export function trendingWeights(settings: Settings): Record<string, number> {
+  const weights: Record<string, number> = {};
+  for (const [key, value] of Object.entries(settings)) {
+    if (isWeightKey(key) && value !== undefined) weights[key.slice(TRENDING_WEIGHT_PREFIX.length)] = value;
+  }
+  return weights;
 }
 
 export type UpdateSettingResult = { ok: true } | { ok: false; error: string };
@@ -32,7 +52,7 @@ export type UpdateSettingResult = { ok: true } | { ok: false; error: string };
 /** Changes one setting. Admin-only access is checked by the caller (ticket 27). */
 export async function updateSetting(db: Db, key: string, value: unknown): Promise<UpdateSettingResult> {
   if (!isSettingKey(key)) return { ok: false, error: "Unknown setting." };
-  if (!isValidValue(value)) return { ok: false, error: "Use a whole number of at least 1." };
+  if (!isValidValue(key, value)) return { ok: false, error: `Use a whole number of at least ${minFor(key)}.` };
   await db
     .insert(schema.settings)
     .values({ key, value })

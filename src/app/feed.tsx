@@ -4,6 +4,7 @@ import { ProblemCard } from "./problems/problem-card";
 
 const TABS = [
   { id: "latest", label: "Latest", href: "/" },
+  { id: "trending", label: "Trending", href: "/trending" },
   { id: "validated", label: "Validated", href: "/validated" },
 ] as const;
 

@@ -135,7 +135,7 @@ export async function createProblem(db: Db, authorId: string, raw: ProblemInput)
  * Loads full views for many Problems with a few independent queries sent together, keeping the
  * given order. Pass `settings` when the caller already read them, so one request uses one set.
  */
-async function loadViews(db: Db, ids: string[], settings?: Settings): Promise<ProblemView[]> {
+export async function loadProblemViews(db: Db, ids: string[], settings?: Settings): Promise<ProblemView[]> {
   if (ids.length === 0) return [];
   const thresholds = settings ?? (await getSettings(db));
   const [rows, tagRows, counts] = await Promise.all([
@@ -192,7 +192,7 @@ export const isUuid = (id: string) => UUID.test(id);
 
 export async function getProblem(db: Db, id: string): Promise<ProblemView | null> {
   if (!isUuid(id)) return null;
-  const [view] = await loadViews(db, [id]);
+  const [view] = await loadProblemViews(db, [id]);
   return view ?? null;
 }
 
@@ -264,7 +264,7 @@ async function newestFirst(
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return {
-    problems: await loadViews(
+    problems: await loadProblemViews(
       db,
       page.map((r) => r.id),
       settings,
