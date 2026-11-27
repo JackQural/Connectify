@@ -293,3 +293,25 @@ export const userInterests = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.interestId] }), index("user_interests_interest_idx").on(t.interestId)],
 ).enableRLS();
+
+export const attachmentKind = pgEnum("attachment_kind", ["file", "link"]);
+
+/** Evidence attached to a Problem: uploaded files (bytes in storage under `storage_key`) or links. */
+export const problemAttachments = pgTable(
+  "problem_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    kind: attachmentKind("kind").notNull(),
+    /** File name, or the link's label. */
+    name: text("name").notNull(),
+    url: text("url"),
+    contentType: text("content_type"),
+    size: integer("size"),
+    storageKey: text("storage_key").unique(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("problem_attachments_problem_idx").on(t.problemId, t.createdAt)],
+).enableRLS();

@@ -5,7 +5,7 @@ import { formatDate } from "@/app/problems/labels";
 import { primaryButton } from "../../../../button-styles";
 import { loadRoom, RoomHeader } from "../room-shell";
 import { DeleteFileButton } from "./file-list";
-import { formatSize } from "./format-size";
+import { formatSize } from "@/app/lib/format";
 
 type Props = PageProps<"/clans/[slug]/rooms/[roomId]/files">;
 

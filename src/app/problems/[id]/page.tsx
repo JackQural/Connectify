@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { listAttachments } from "@/core/attachments";
 import { clansOf } from "@/core/clans";
 import { listComments } from "@/core/comments";
 import { getContributionSummary } from "@/core/contributions";
@@ -13,6 +14,7 @@ import { openRoomAction } from "../../clans/rooms-actions";
 import { contributeAction, withdrawContributionAction } from "../actions";
 import { facingText, formatDate } from "../labels";
 import { ProblemMeta, StatusBadge, TagList, ValidatedBadge } from "../problem-card";
+import { AttachmentList } from "./attachment-list";
 import { CommentForm, CommentItem } from "./comments";
 import { ContributionForm } from "./contribution-form";
 import { OpenRoomForm } from "./open-room-form";
@@ -21,12 +23,13 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
   const user = await getSignedInUser(); // also marks this as per-request
   const { id } = await params;
   const db = await getDb();
-  const [problem, contributions, working, myClans, comments] = await Promise.all([
+  const [problem, contributions, working, myClans, comments, attachments] = await Promise.all([
     getProblem(db, id),
     getContributionSummary(db, id, user?.id ?? null),
     clansWorkingOn(db, id),
     user ? clansOf(db, user.id) : Promise.resolve([]),
     listComments(db, id),
+    listAttachments(db, id),
   ]);
   if (!problem) notFound();
   const isAuthor = user?.id === problem.author.id;
@@ -62,6 +65,24 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
           <dd className="whitespace-pre-line opacity-90">{problem.workaround ?? "Nothing yet."}</dd>
         </div>
       </dl>
+
+      {(attachments.length > 0 || isAuthor) && (
+        <section aria-labelledby="attachments-heading" className="space-y-3">
+          <h2 id="attachments-heading" className="font-medium">
+            Attachments
+          </h2>
+          {attachments.length > 0 ? (
+            <AttachmentList problemId={problem.id} attachments={attachments} />
+          ) : (
+            <p className="text-sm opacity-70">No screenshots, documents or links yet.</p>
+          )}
+          {isAuthor && (
+            <Link href={`/problems/${problem.id}/edit#attachments`} className="inline-block text-sm underline underline-offset-4">
+              Add or remove attachments
+            </Link>
+          )}
+        </section>
+      )}
 
       {isAuthor && (
         <Link
