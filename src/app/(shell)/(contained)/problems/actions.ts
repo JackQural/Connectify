@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { contribute, withdrawContribution } from "@/core/contributions";
 import { createProblem, deleteProblem, updateProblem, type ProblemInput } from "@/core/problems";
 import { similarToDraft } from "@/core/similarity";
-import { embedProblemSafely, getEmbeddingProvider } from "@/server/ai";
+import { embedProblemSafely, flagSafely, getEmbeddingProvider } from "@/server/ai";
 import { getSignedInUser, requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 
@@ -43,6 +43,7 @@ export async function createProblemAction(prev: FormState, formData: FormData): 
   if (!result.ok) return { errors: result.errors, values, attempt: prev.attempt + 1 };
   const id = result.problem.id;
   after(() => embedProblemSafely(db, id)); // related Problems; never delays the redirect
+  after(() => flagSafely(db, "problem", id, [input.title, input.description, input.whoExperiences, input.workaround].join(" ")));
   redirect(`/problems/${id}`);
 }
 

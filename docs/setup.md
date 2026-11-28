@@ -98,3 +98,17 @@ npm run admin -- revoke you@example.com
 
 Admins see **Admin** in the account menu (`/admin`, `/admin/settings`); for everyone else those
 pages don't exist.
+
+## 12. AI moderation (optional)
+
+New Problems, Solutions and comments are checked after they are saved. Anything suspicious lands
+in the admin queue (`/admin/reports`) marked **AI flag**; nothing is hidden until an admin acts.
+Without a key, built-in rules catch the obvious cases (link stuffing, sales spam, shouting, abuse).
+Add an Anthropic key to have Claude review posts:
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+Each check is one small request at low effort. If Claude can't be reached, the built-in rules run
+instead.

@@ -1,6 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
+import { flagSafely } from "@/server/ai";
 import { redirect } from "next/navigation";
 import { addComment, deleteComment, editComment } from "@/core/comments";
 import { requireUser } from "@/server/auth";
@@ -12,9 +14,12 @@ export type CommentFormState = { error: string | null; draft: string; attempt: n
 export async function addCommentAction(problemId: string, prev: CommentFormState, formData: FormData): Promise<CommentFormState> {
   const user = await requireUser(`/problems/${problemId}`);
   const draft = String(formData.get("body") ?? "");
-  const result = await addComment(await getDb(), user.id, problemId, draft);
+  const db = await getDb();
+  const result = await addComment(db, user.id, problemId, draft);
   if (!result.ok && result.error === "not_found") redirect("/"); // the Problem is gone
   if (!result.ok) return { error: result.error, draft, attempt: prev.attempt + 1 };
+  const commentId = result.comment.id;
+  after(() => flagSafely(db, "comment", commentId, draft));
   refresh();
   return { error: null, draft: "", attempt: prev.attempt + 1 };
 }

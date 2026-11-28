@@ -1,11 +1,13 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { deleteSolution, proposeSolution, starSolution, unstarSolution } from "@/core/solutions";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { getStorage } from "@/server/storage";
+import { flagSafely } from "@/server/ai";
 
 /** What the Solution form shows after a submit. */
 export type SolutionFormState = { errors: Record<string, string>; values: { body: string; links: string; clanId: string }; attempt: number };
@@ -13,13 +15,16 @@ export type SolutionFormState = { errors: Record<string, string>; values: { body
 export async function proposeSolutionAction(problemId: string, prev: SolutionFormState, formData: FormData): Promise<SolutionFormState> {
   const user = await requireUser(`/problems/${problemId}`);
   const values = { body: String(formData.get("body") ?? ""), links: String(formData.get("links") ?? ""), clanId: String(formData.get("clanId") ?? "") };
-  const result = await proposeSolution(await getDb(), user.id, problemId, {
+  const db = await getDb();
+  const result = await proposeSolution(db, user.id, problemId, {
     body: values.body,
     links: values.links.split(/\s+/).filter(Boolean),
     clanId: values.clanId || null,
   });
   if (!result.ok && "reason" in result) redirect("/");
   if (!result.ok) return { errors: result.errors, values, attempt: prev.attempt + 1 };
+  const solutionId = result.solutionId;
+  after(() => flagSafely(db, "solution", solutionId, `${values.body} ${values.links}`));
   refresh();
   return { errors: {}, values: { body: "", links: "", clanId: values.clanId }, attempt: prev.attempt + 1 };
 }
