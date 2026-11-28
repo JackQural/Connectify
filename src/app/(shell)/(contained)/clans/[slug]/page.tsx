@@ -20,6 +20,8 @@ import { approveJoinAction, leaveClanAction, rejectJoinAction, removeMemberActio
 import { Avatar } from "../avatar";
 import { smallPrimaryButton } from "../button-styles";
 import { ActionButton } from "./membership";
+import { TreasuryPanel } from "@/features/people/treasury-panel";
+import { getTreasury } from "@/core/treasury";
 
 /** Buttons that sit on the dark hero. */
 const heroPrimary = buttonVariants({ variant: "signal", size: "lg" });
@@ -56,6 +58,7 @@ async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["para
   const here = `/clans/${clan.slug}`;
   const inClan = clan.viewer === "owner" || clan.viewer === "member";
   const rooms = inClan && user ? ((await listRooms(db, user.id, clan.id)) ?? []) : [];
+  const treasury = await getTreasury(db, { clanId: clan.id });
 
   const membership = !user ? (
     <Link href={signInUrl(here)} className={heroPrimary}>
@@ -185,7 +188,9 @@ async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["para
           )}
         </div>
 
-        <Panel as="aside" aria-labelledby="members-heading" className="lg:sticky lg:top-24">
+        <div className="grid gap-8 lg:sticky lg:top-24">
+        <TreasuryPanel treasury={treasury} />
+        <Panel as="aside" aria-labelledby="members-heading">
           <SectionHeading id="members-heading" className="text-2xl">
             {copy.membersTitle}
           </SectionHeading>
@@ -207,6 +212,7 @@ async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["para
           </ul>
           {clan.members.length === 0 && <p className="mt-4 text-sm text-muted-foreground">{copy.noMembers}</p>}
         </Panel>
+        </div>
       </PageBody>
     </>
   );

@@ -19,6 +19,8 @@ import { Avatar } from "../../clans/avatar";
 import { setFollowUserAction } from "../actions";
 import { FollowButton } from "../follow-button";
 import { VerifiedLabel } from "@/features/people/verified";
+import { TreasuryPanel } from "@/features/people/treasury-panel";
+import { getTreasury } from "@/core/treasury";
 
 async function PersonPage({ params }: { params: PageProps<"/people/[id]">["params"] }) {
   const viewer = await getSignedInUser(); // also marks this as per-request
@@ -28,13 +30,14 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
   if (!person) notFound();
   const here = `/people/${person.id}`;
   const copy = pages.person;
-  const [posted, faced, follow, clans, picks, following] = await Promise.all([
+  const [posted, faced, follow, clans, picks, following, treasury] = await Promise.all([
     problemsByAuthor(db, person.id),
     problemsFacedBy(db, person.id),
     getFollowInfo(db, person.id),
     clansOf(db, person.id),
     getProfilePicks(db, person.id),
     viewer ? isFollowing(db, viewer.id, person.id) : Promise.resolve(false),
+    getTreasury(db, { userId: person.id }),
   ]);
   const isMe = viewer?.id === person.id;
 
@@ -79,7 +82,9 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
           <ProblemSection id="posted" title={copy.posted} problems={posted} empty={copy.noPosted} />
           <ProblemSection id="faces" title={copy.faces} problems={faced} empty={copy.noFaces} />
         </div>
-        <Panel as="aside" className="grid gap-7 lg:sticky lg:top-24">
+        <div className="grid gap-8 lg:sticky lg:top-24">
+        <TreasuryPanel treasury={treasury} />
+        <Panel as="aside" className="grid gap-7">
           <section aria-labelledby="person-picks" className="grid gap-3">
             <h2 id="person-picks" className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
               {pages.profile.picksTitle}
@@ -115,6 +120,7 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
           <PeopleList id="person-following" title={copy.followingTitle} people={follow.following} empty={copy.nobody} />
           <TagChips id="person-tags" title={copy.tagsTitle} tags={follow.tags} empty={copy.nobody} />
         </Panel>
+        </div>
       </PageBody>
     </>
   );

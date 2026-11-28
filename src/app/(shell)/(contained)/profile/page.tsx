@@ -10,6 +10,8 @@ import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
 import { PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
 import { PeopleList, ProblemSection, TagChips } from "@/features/people/person-sections";
 import { VerifiedLabel } from "@/features/people/verified";
+import { TreasuryPanel } from "@/features/people/treasury-panel";
+import { getTreasury } from "@/core/treasury";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { buttonVariants } from "@/ui/button";
@@ -21,12 +23,13 @@ export const metadata: Metadata = { title: "Your profile" };
 async function Profile() {
   const user = await requireUser("/profile");
   const db = await getDb();
-  const [clans, picks, follow, posted, faced] = await Promise.all([
+  const [clans, picks, follow, posted, faced, treasury] = await Promise.all([
     clansOf(db, user.id),
     getProfilePicks(db, user.id),
     getFollowInfo(db, user.id),
     problemsByAuthor(db, user.id),
     problemsFacedBy(db, user.id),
+    getTreasury(db, { userId: user.id }),
   ]);
   const copy = pages.profile;
   const person = pages.person;
@@ -112,11 +115,14 @@ async function Profile() {
           <ProblemSection id="my-posted" title={person.posted} problems={posted} empty={person.noPosted} />
           <ProblemSection id="my-faces" title={person.faces} problems={faced} empty={person.noFaces} />
         </div>
-        <Panel as="aside" className="grid gap-7 lg:sticky lg:top-24">
+        <div className="grid gap-8 lg:sticky lg:top-24">
+        <TreasuryPanel treasury={treasury} />
+        <Panel as="aside" className="grid gap-7">
           <PeopleList id="my-followers" title={person.followersTitle} people={follow.followers} empty={person.nobody} />
           <PeopleList id="my-following" title={person.followingTitle} people={follow.following} empty={person.nobody} />
           <TagChips id="my-tags" title={person.tagsTitle} tags={follow.tags} empty={person.nobody} />
         </Panel>
+        </div>
       </PageBody>
     </>
   );
