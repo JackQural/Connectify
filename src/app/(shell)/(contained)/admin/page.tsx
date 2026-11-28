@@ -10,6 +10,7 @@ import { getDb } from "@/server/db";
 import { buttonVariants } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { VerifyToggle } from "./admin-controls";
+import { InvitesPanel, PickListsPanel } from "./admin-lists";
 import { unsuspendAction } from "./actions";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
@@ -21,6 +22,7 @@ async function People({ searchParams }: { searchParams: PageProps<"/admin">["sea
   const people = await findPeople(await getDb(), admin.id, query);
   if (!Array.isArray(people)) return null;
   return (
+    <div className="grid gap-8">
     <Panel aria-labelledby="people-heading">
       <SectionHeading id="people-heading">Accounts</SectionHeading>
       <p className="mt-2 text-[15px] text-muted-foreground">
@@ -58,6 +60,9 @@ async function People({ searchParams }: { searchParams: PageProps<"/admin">["sea
         ))}
       </ul>
     </Panel>
+    <InvitesPanel adminId={admin.id} />
+    <PickListsPanel />
+    </div>
   );
 }
 

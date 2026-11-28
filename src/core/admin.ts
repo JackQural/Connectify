@@ -96,3 +96,30 @@ export const SETTING_LABELS: Record<string, { label: string; help: string }> = {
 };
 
 export const SETTING_ORDER = Object.keys(SETTING_DEFAULTS);
+
+// ---- Skills and interests lists (admin-editable) ------------------------------------------------
+
+export type PickKind = "skill" | "interest";
+export type PickListResult = { ok: true } | { ok: false; reason: "not_admin" | "bad_name" | "not_found" };
+
+const pickTable = (kind: PickKind) => (kind === "skill" ? schema.skills : schema.interests);
+
+/** Adds an option people can pick during onboarding. Admins only. */
+export async function addPickOption(db: Db, adminId: string, kind: PickKind, rawName: string): Promise<PickListResult> {
+  if (!(await isAdmin(db, adminId))) return { ok: false, reason: "not_admin" };
+  const name = rawName.trim().replace(/\s+/g, " ");
+  if (name.length < 2 || name.length > 40) return { ok: false, reason: "bad_name" };
+  const table = pickTable(kind);
+  const [{ max }] = await db.select({ max: sql<number>`coalesce(max(${table.sortOrder}), -1)` }).from(table);
+  await db.insert(table).values({ name, sortOrder: Number(max) + 1 }).onConflictDoNothing();
+  return { ok: true };
+}
+
+/** Removes an option; people who picked it simply lose that pick. Admins only. */
+export async function removePickOption(db: Db, adminId: string, kind: PickKind, id: string): Promise<PickListResult> {
+  if (!(await isAdmin(db, adminId))) return { ok: false, reason: "not_admin" };
+  if (!isUuid(id)) return { ok: false, reason: "not_found" };
+  const table = pickTable(kind);
+  const rows = await db.delete(table).where(eq(table.id, id)).returning({ id: table.id });
+  return rows.length ? { ok: true } : { ok: false, reason: "not_found" };
+}

@@ -127,7 +127,7 @@ export function ProblemCard({ problem, rank }: { problem: ProblemView; rank?: nu
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <ProblemMeta problem={problem} />
-          {problem.status !== "open" && <StatusBadge status={problem.status} />}
+          <StatusBadge status={problem.status} />
         </div>
 
         <h2 className="mt-4 font-display text-[clamp(1.35rem,2.4vw,1.75rem)] leading-[1.08] font-extrabold tracking-tight text-balance">

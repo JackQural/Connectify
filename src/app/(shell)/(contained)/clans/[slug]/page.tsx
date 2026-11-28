@@ -6,7 +6,8 @@ import { connection } from "next/server";
 import { ArrowLeftIcon, ArrowUpRightIcon, KanbanSquareIcon, MessagesSquareIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import { getClan, type Person } from "@/core/clans";
-import { listRooms } from "@/core/rooms";
+import { listRooms, problemsClanWorksOn } from "@/core/rooms";
+import { ProblemSection } from "@/features/people/person-sections";
 import { Reveal } from "@/features/landing/reveal";
 import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
 import { heroChip, PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
@@ -58,7 +59,7 @@ async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["para
   const here = `/clans/${clan.slug}`;
   const inClan = clan.viewer === "owner" || clan.viewer === "member";
   const rooms = inClan && user ? ((await listRooms(db, user.id, clan.id)) ?? []) : [];
-  const treasury = await getTreasury(db, { clanId: clan.id });
+  const [treasury, workingOn] = await Promise.all([getTreasury(db, { clanId: clan.id }), problemsClanWorksOn(db, clan.id)]);
 
   const membership = !user ? (
     <Link href={signInUrl(here)} className={heroPrimary}>
@@ -129,6 +130,7 @@ async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["para
 
       <PageBody className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="grid min-w-0 gap-8">
+          <ProblemSection id="clan-problems" title="Problems we're working on" problems={workingOn} empty="This Clan hasn't taken on a problem yet." />
           {inClan ? (
             <section aria-labelledby="rooms-heading">
               <SectionHeading id="rooms-heading">{copy.roomsTitle}</SectionHeading>

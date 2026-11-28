@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SparklesIcon } from "lucide-react";
 import { pages } from "@/config/pages";
-import { listForYou } from "@/core/follows";
+import { listForYou, solutionsByFollowed } from "@/core/follows";
+import { Panel } from "@/features/page/page-body";
+import { formatAgo } from "@/features/problems/labels";
 import { FeedLayout, FeedSkeleton, FeedTabs } from "@/features/feed/feed";
 import { Reveal } from "@/features/landing/reveal";
 import { PageBody } from "@/features/page/page-body";
@@ -33,10 +35,30 @@ async function ForYouFeed() {
       />
     );
   }
-  const items = await listForYou(await getDb(), user.id);
-  if (items.length === 0) return <EmptyState icon={<SparklesIcon />} title={copy.empty} />;
+  const db = await getDb();
+  const [items, solutions] = await Promise.all([listForYou(db, user.id), solutionsByFollowed(db, user.id)]);
+  if (items.length === 0 && solutions.length === 0) return <EmptyState icon={<SparklesIcon />} title={copy.empty} />;
   return (
     <div className="grid gap-5">
+      {solutions.length > 0 && (
+        <Panel tone="night" aria-labelledby="followed-solutions">
+          <h2 id="followed-solutions" className="font-display text-xl font-black tracking-tight lowercase">
+            New solutions from people you follow
+          </h2>
+          <ul className="mt-4 grid gap-3">
+            {solutions.map((s) => (
+              <li key={s.id}>
+                <Link href={`/problems/${s.problemId}#solution-${s.id}`} className="group block rounded-2xl bg-white/5 p-4 hover:bg-white/10">
+                  <span className="font-mono text-[11px] tracking-wider text-[#f4efe9]/60 uppercase">
+                    {s.author.name} · {formatAgo(s.createdAt)} · on “{s.problemTitle}”
+                  </span>
+                  <span className="mt-1 line-clamp-2 block text-[15px] group-hover:text-[#ffd60a]">{s.body}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       {items.map(({ problem, reasons }, i) => (
         <Reveal key={problem.id} delay={Math.min(i, 4) * 60} className="relative">
           {reasons[0] && (

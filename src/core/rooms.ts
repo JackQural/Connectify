@@ -1,7 +1,8 @@
-import { and, asc, desc, eq, gt, gte, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import { ownerCheck } from "./clan-access";
 import { CLAN_LIMITS } from "./clan-rules";
 import { isSuspended, SUSPENDED_MESSAGE } from "./users";
+import { loadProblemViews } from "./problems";
 import { schema, type Db } from "./db";
 import type { Person } from "./clans";
 import { isUuid } from "./problems";
@@ -217,4 +218,21 @@ export async function clansWorkingOn(db: Db, problemId: string): Promise<Working
     .innerJoin(clans, eq(clans.id, rooms.clanId))
     .where(eq(rooms.problemId, problemId))
     .orderBy(asc(rooms.createdAt));
+}
+
+/**
+ * The Problems a Clan is working on (it has opened a Room for them), newest first. Public: the
+ * Rooms stay private, but which Problems a Clan took on is shown on its page.
+ */
+export async function problemsClanWorksOn(db: Db, clanId: string) {
+  if (!isUuid(clanId)) return [];
+  const rows = await db
+    .select({ problemId: rooms.problemId })
+    .from(rooms)
+    .where(and(eq(rooms.clanId, clanId), isNotNull(rooms.problemId)))
+    .orderBy(desc(rooms.createdAt));
+  return loadProblemViews(
+    db,
+    rows.map((r) => r.problemId!),
+  );
 }

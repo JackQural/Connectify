@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { tokens } from "./embeddings";
 import { isUuid, loadProblemViews, normaliseTag, type ProblemView } from "./problems";
@@ -195,3 +195,22 @@ export async function getPerson(db: Db, userId: string) {
   return user ?? null;
 }
 
+
+export type FollowedSolution = { id: string; problemId: string; problemTitle: string; body: string; author: Person; createdAt: Date };
+
+/** Recent Solutions by people this person follows (story 6: their Solutions show in the feed). */
+export async function solutionsByFollowed(db: Db, userId: string, { limit = 8 } = {}): Promise<FollowedSolution[]> {
+  const s = schema.solutions;
+  const p = schema.problems;
+  const u = schema.users;
+  const rows = await db
+    .select({ id: s.id, problemId: s.problemId, problemTitle: p.title, body: s.body, createdAt: s.createdAt, author: { id: u.id, name: u.name, avatarUrl: u.avatarUrl } })
+    .from(s)
+    .innerJoin(userFollows, and(eq(userFollows.followeeId, s.authorId), eq(userFollows.followerId, userId)))
+    .innerJoin(p, eq(p.id, s.problemId))
+    .innerJoin(u, eq(u.id, s.authorId))
+    .where(and(isNull(s.hiddenAt), isNull(p.hiddenAt)))
+    .orderBy(desc(s.createdAt))
+    .limit(limit);
+  return rows;
+}

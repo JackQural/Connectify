@@ -14,6 +14,7 @@ const ERRORS: Record<string, string> = {
   not_configured: "Sign-in isn't set up yet. Add the Supabase keys (see docs/setup.md).",
   sign_in_failed: "Sign-in didn't work. Please try again.",
   missing_code: "Sign-in didn't finish. Please try again.",
+  not_invited: "Connectify is in a private test right now. Ask the team for an invite, then sign in with that email.",
 };
 
 const oauthButton = cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full justify-center bg-card");

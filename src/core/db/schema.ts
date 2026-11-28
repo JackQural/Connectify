@@ -611,3 +611,30 @@ export const userWarnings = pgTable(
   },
   (t) => [index("user_warnings_user_idx").on(t.userId)],
 ).enableRLS();
+
+/** Files a poster attaches to a Precious Problem. Bytes in storage under `storage_key`. */
+export const huntFiles = pgTable(
+  "hunt_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    preciousId: uuid("precious_id")
+      .notNull()
+      .references(() => preciousProblems.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    storageKey: text("storage_key").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("hunt_files_precious_idx").on(t.preciousId, t.createdAt)],
+).enableRLS();
+
+/**
+ * Private testing: when the app runs invite-only (PRIVATE_BETA=1), only these emails (and
+ * admins) can sign in. Admins manage the list in /admin.
+ */
+export const invites = pgTable("invites", {
+  email: text("email").primaryKey(),
+  invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+}).enableRLS();

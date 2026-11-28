@@ -384,3 +384,34 @@ export async function completedHunts(db: Db, by: { userId?: string; clanId?: str
     .orderBy(desc(pp.completedAt));
   return rows;
 }
+
+// ---- Files on a Precious Problem (poster only) ---------------------------------------------------
+
+export const HUNT_FILE_LIMIT = 5;
+
+/** Records a file whose bytes are already stored under `storageKey`. Only the poster; at most five. */
+export async function addHuntFile(db: Db, userId: string, preciousId: string, input: { name: string; contentType: string; size: number; storageKey: string }): Promise<{ ok: true } | { ok: false; reason: "not_found" | "not_poster" | "limit" }> {
+  const p = await load(db, preciousId);
+  if (!p) return { ok: false, reason: "not_found" };
+  if (p.posterId !== userId) return { ok: false, reason: "not_poster" };
+  const [{ n }] = await db.select({ n: count() }).from(schema.huntFiles).where(eq(schema.huntFiles.preciousId, p.id));
+  if (Number(n) >= HUNT_FILE_LIMIT) return { ok: false, reason: "limit" };
+  await db.insert(schema.huntFiles).values({ preciousId: p.id, ...input });
+  return { ok: true };
+}
+
+export async function listHuntFiles(db: Db, preciousId: string) {
+  if (!isUuid(preciousId)) return [];
+  return db
+    .select({ id: schema.huntFiles.id, name: schema.huntFiles.name, contentType: schema.huntFiles.contentType, size: schema.huntFiles.size })
+    .from(schema.huntFiles)
+    .where(eq(schema.huntFiles.preciousId, preciousId))
+    .orderBy(asc(schema.huntFiles.createdAt));
+}
+
+/** A Precious Problem's file for download (public like the job itself, unless the job is hidden). */
+export async function getHuntFile(db: Db, preciousId: string, fileId: string) {
+  if (!(await load(db, preciousId)) || !isUuid(fileId)) return null;
+  const [f] = await db.select().from(schema.huntFiles).where(and(eq(schema.huntFiles.id, fileId), eq(schema.huntFiles.preciousId, preciousId)));
+  return f ?? null;
+}

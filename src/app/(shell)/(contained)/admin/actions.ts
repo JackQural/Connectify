@@ -3,6 +3,8 @@
 import { refresh } from "next/cache";
 import { changeSetting, setVerified } from "@/core/admin";
 import { resolveReport, unsuspend, type ResolveAction } from "@/core/moderation";
+import { addPickOption, removePickOption, type PickKind } from "@/core/admin";
+import { addInvite, removeInvite } from "@/core/invites";
 import { requireAdmin } from "@/server/auth";
 import { getDb } from "@/server/db";
 
@@ -34,5 +36,29 @@ export async function resolveReportAction(reportId: string, action: ResolveActio
 export async function unsuspendAction(userId: string): Promise<void> {
   const admin = await requireAdmin("/admin");
   await unsuspend(await getDb(), admin.id, userId);
+  refresh();
+}
+
+export async function addInviteAction(formData: FormData): Promise<void> {
+  const admin = await requireAdmin("/admin");
+  await addInvite(await getDb(), admin.id, String(formData.get("email") ?? ""));
+  refresh();
+}
+
+export async function removeInviteAction(email: string): Promise<void> {
+  const admin = await requireAdmin("/admin");
+  await removeInvite(await getDb(), admin.id, email);
+  refresh();
+}
+
+export async function addPickAction(kind: PickKind, formData: FormData): Promise<void> {
+  const admin = await requireAdmin("/admin");
+  await addPickOption(await getDb(), admin.id, kind, String(formData.get("name") ?? ""));
+  refresh();
+}
+
+export async function removePickAction(kind: PickKind, id: string): Promise<void> {
+  const admin = await requireAdmin("/admin");
+  await removePickOption(await getDb(), admin.id, kind, id);
   refresh();
 }

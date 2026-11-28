@@ -6,7 +6,9 @@ import { connection } from "next/server";
 import { ArrowLeftIcon, ArrowUpRightIcon, CalendarClockIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import { clansOf } from "@/core/clans";
-import { getPrecious, type ApplicationView } from "@/core/treasure-hunt";
+import { getPrecious, listHuntFiles, HUNT_FILE_LIMIT, type ApplicationView } from "@/core/treasure-hunt";
+import { ACCEPT_FILE_TYPES, FILE_ERRORS } from "@/core/file-rules";
+import { FileTextIcon } from "lucide-react";
 import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
 import { heroChip, PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
 import { formatDate } from "@/features/problems/labels";
@@ -39,7 +41,7 @@ function Applicant({ a }: { a: ApplicationView }) {
   );
 }
 
-async function Hunt({ params }: { params: PageProps<"/treasure-hunt/[id]">["params"] }) {
+async function Hunt({ params, searchParams }: PageProps<"/treasure-hunt/[id]">) {
   const user = await getSignedInUser();
   const { id } = await params;
   const db = await getDb();
@@ -49,6 +51,10 @@ async function Hunt({ params }: { params: PageProps<"/treasure-hunt/[id]">["para
   const here = `/treasure-hunt/${hunt.id}`;
   const { isPoster, isAssignee, myApplication, deadlinePassed } = hunt.viewer;
   const myClans = user ? (await clansOf(db, user.id)).map((c) => ({ id: c.id, name: c.name })) : [];
+  const files = await listHuntFiles(db, hunt.id);
+  const { fileError } = await searchParams;
+  const fileErrorText =
+    typeof fileError === "string" ? (FILE_ERRORS[fileError as keyof typeof FILE_ERRORS] ?? (fileError === "limit" ? `At most ${HUNT_FILE_LIMIT} files.` : null)) : null;
   const canApply = Boolean(user) && !isPoster && !myApplication && hunt.status !== "completed";
 
   return (
@@ -99,6 +105,27 @@ async function Hunt({ params }: { params: PageProps<"/treasure-hunt/[id]">["para
         <div className="grid min-w-0 gap-8">
           <Panel as="div">
             <p className="text-lg leading-relaxed break-words whitespace-pre-line">{hunt.description}</p>
+            {files.length > 0 && (
+              <ul aria-label="Files" className="mt-5 flex flex-wrap gap-2">
+                {files.map((f) => (
+                  <li key={f.id}>
+                    <a href={`/treasure-hunt/${hunt.id}/files/${f.id}`} className="inline-flex items-center gap-1 rounded-full bg-muted px-3 py-1 text-sm hover:text-brand">
+                      <FileTextIcon className="size-3.5" aria-hidden="true" /> {f.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {isPoster && files.length < HUNT_FILE_LIMIT && hunt.status !== "completed" && (
+              <form action={`/treasure-hunt/${hunt.id}/files/upload`} method="post" encType="multipart/form-data" className="mt-5 flex flex-wrap items-center gap-2 border-t border-foreground/10 pt-5">
+                <label htmlFor="hunt-file" className="text-sm font-semibold">
+                  Attach a brief, spec or photo
+                </label>
+                <input id="hunt-file" name="file" type="file" required accept={ACCEPT_FILE_TYPES} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-foreground file:px-4 file:py-2 file:text-sm file:text-background" />
+                <button className={buttonVariants({ variant: "outline", size: "sm" })}>Upload</button>
+                {fileErrorText && <p role="alert" className="w-full text-sm font-medium text-destructive">{fileErrorText}</p>}
+              </form>
+            )}
             {user && !isPoster && (
               <div className="mt-4 flex justify-end">
                 <ReportButton targetType="precious" targetId={hunt.id} />
@@ -227,10 +254,10 @@ export async function generateMetadata({ params }: PageProps<"/treasure-hunt/[id
   return hunt ? { title: hunt.title, description: hunt.description.slice(0, 180) } : { title: "Not found" };
 }
 
-export default function Page({ params }: PageProps<"/treasure-hunt/[id]">) {
+export default function Page(props: PageProps<"/treasure-hunt/[id]">) {
   return (
     <Suspense fallback={<PageHeroSkeleton />}>
-      <Hunt params={params} />
+      <Hunt {...props} />
     </Suspense>
   );
 }
