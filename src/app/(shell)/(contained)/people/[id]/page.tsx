@@ -18,6 +18,7 @@ import { cn } from "@/ui/cn";
 import { Avatar } from "../../clans/avatar";
 import { setFollowUserAction } from "../actions";
 import { FollowButton } from "../follow-button";
+import { VerifiedLabel } from "@/features/people/verified";
 
 async function PersonPage({ params }: { params: PageProps<"/people/[id]">["params"] }) {
   const viewer = await getSignedInUser(); // also marks this as per-request
@@ -41,7 +42,7 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
     <>
       <PageHero
         tone="night"
-        eyebrow={copy.eyebrow}
+        eyebrow={person.verifiedAt ? <VerifiedLabel /> : copy.eyebrow}
         title={person.name}
         description={
           <p className="font-mono text-sm tracking-wide uppercase opacity-80">

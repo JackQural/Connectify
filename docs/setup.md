@@ -85,3 +85,16 @@ npm run sample-data -- remove   # deletes the sample people and everything they 
 For a local database without Supabase, prefix with `DB_DRIVER=pglite PGLITE_DIR=.data/local-pglite`.
 A local PGlite folder made before the PGlite 0.6 upgrade can't be opened any more: delete it (or
 move it aside) and load the sample data again.
+
+## 11. Admins (the startup team)
+
+Admins verify accounts, change the app's thresholds and (with ticket 25) review reports. Sign in
+once, then grant the role from the command line; there is no way to become admin inside the app:
+
+```bash
+npm run admin -- grant you@example.com
+npm run admin -- revoke you@example.com
+```
+
+Admins see **Admin** in the account menu (`/admin`, `/admin/settings`); for everyone else those
+pages don't exist.

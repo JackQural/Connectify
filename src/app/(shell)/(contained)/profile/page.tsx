@@ -9,6 +9,7 @@ import { getProfilePicks } from "@/core/profiles";
 import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
 import { PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
 import { PeopleList, ProblemSection, TagChips } from "@/features/people/person-sections";
+import { VerifiedLabel } from "@/features/people/verified";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { buttonVariants } from "@/ui/button";
@@ -34,7 +35,7 @@ async function Profile() {
     <>
       <PageHero
         tone="night"
-        eyebrow={copy.eyebrow}
+        eyebrow={user.verifiedAt ? <VerifiedLabel /> : copy.eyebrow}
         title={user.name}
         description={
           <>

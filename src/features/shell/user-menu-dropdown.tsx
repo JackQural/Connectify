@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOutIcon, PencilIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react";
+import { LogOutIcon, PencilIcon, ShieldIcon, SlidersHorizontalIcon, UserIcon } from "lucide-react";
 import { Avatar } from "@/ui/avatar";
 import {
   DropdownMenu,
@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu";
 
-export function UserMenuDropdown({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
+export function UserMenuDropdown({ name, avatarUrl, admin = false }: { name: string; avatarUrl: string | null; admin?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -39,6 +39,13 @@ export function UserMenuDropdown({ name, avatarUrl }: { name: string; avatarUrl:
             <SlidersHorizontalIcon /> Settings
           </Link>
         </DropdownMenuItem>
+        {admin && (
+          <DropdownMenuItem asChild>
+            <Link href="/admin">
+              <ShieldIcon /> Admin
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <form action="/auth/sign-out" method="post">
           <DropdownMenuItem asChild>

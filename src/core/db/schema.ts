@@ -6,6 +6,8 @@ import { FREQUENCIES, IMPACTS } from "../problem-rules";
  * A person using Connectify. Created on first sign-in.
  * `authId` is the id given by the auth provider (Supabase Auth, or the test sign-in).
  */
+export const userRole = pgEnum("user_role", ["user", "admin"]);
+
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   authId: text("auth_id").notNull().unique(),
@@ -14,6 +16,12 @@ export const users = pgTable("users", {
   avatarUrl: text("avatar_url"),
   /** Set when the person finished picking skills and interests; null means onboarding is still due. */
   onboardedAt: timestamp("onboarded_at", { withTimezone: true, precision: 3 }),
+  /** "admin" for the startup team (moderation, verification, settings); everyone else is "user". */
+  role: userRole("role").notNull().default("user"),
+  /** Set by an admin for companies, NGOs and known people; only they can post Precious Problems. */
+  verifiedAt: timestamp("verified_at", { withTimezone: true, precision: 3 }),
+  /** Suspended people can read but not post anything. */
+  suspendedAt: timestamp("suspended_at", { withTimezone: true, precision: 3 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS(); // server code uses the owner role; browsers get no direct access

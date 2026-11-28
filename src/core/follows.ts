@@ -189,7 +189,7 @@ export async function problemsWithTag(db: Db, rawName: string, { limit = 40 } = 
 export async function getPerson(db: Db, userId: string) {
   if (!isUuid(userId)) return null;
   const [user] = await db
-    .select({ id: schema.users.id, name: schema.users.name, avatarUrl: schema.users.avatarUrl, createdAt: schema.users.createdAt })
+    .select({ id: schema.users.id, name: schema.users.name, avatarUrl: schema.users.avatarUrl, createdAt: schema.users.createdAt, verifiedAt: schema.users.verifiedAt })
     .from(schema.users)
     .where(eq(schema.users.id, userId));
   return user ?? null;

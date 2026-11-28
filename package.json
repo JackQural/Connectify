@@ -13,7 +13,8 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "sample-data": "tsx --env-file-if-exists=.env.local scripts/sample-data.ts"
+    "sample-data": "tsx --env-file-if-exists=.env.local scripts/sample-data.ts",
+    "admin": "tsx --env-file-if-exists=.env.local scripts/admin.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
