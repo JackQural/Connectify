@@ -1,18 +1,22 @@
 "use client";
 
-import { useActionState } from "react";
-import { ArrowUpRightIcon } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRightIcon, CopyIcon } from "lucide-react";
+import { pages } from "@/config/pages";
 import { FREQUENCIES, IMPACTS, LIMITS } from "@/core/problem-rules";
 import { FREQUENCY_LABELS, IMPACT_LABELS } from "@/features/problems/labels";
 import { buttonVariants } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { fieldControl } from "@/ui/input";
-import type { FormState } from "./actions";
+import { similarProblemsAction, type DraftMatch, type FormState } from "./actions";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   initial?: Record<string, string>;
   submitLabel: string;
+  /** New Problems only: show similar existing Problems while the title and description are typed. */
+  suggestDuplicates?: boolean;
 };
 
 /** Class for every text input, textarea and select in the app's forms. */
@@ -51,15 +55,26 @@ export function Field({
   );
 }
 
-export function ProblemForm({ action, initial = {}, submitLabel }: Props) {
+export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicates = false }: Props) {
   const [state, formAction, pending] = useActionState(action, { errors: {}, values: initial, attempt: 0 });
   const v = state.values;
   const e = state.errors;
   const errProps = (k: string) => ({ "aria-invalid": Boolean(e[k]), "aria-describedby": e[k] ? `${k}-error` : undefined });
+  const [draft, setDraft] = useState({ title: v.title ?? "", description: v.description ?? "" });
 
   return (
     // React resets a form after its action runs; a new key per attempt re-creates it with what was typed and picked.
-    <form key={state.attempt} action={formAction} className={formCard} noValidate>
+    <form
+      key={state.attempt}
+      action={formAction}
+      className={formCard}
+      noValidate
+      onInput={(e) => {
+        if (!suggestDuplicates) return;
+        const form = e.currentTarget;
+        setDraft({ title: String(new FormData(form).get("title") ?? ""), description: String(new FormData(form).get("description") ?? "") });
+      }}
+    >
       <Field id="title" label="Title" hint="One line that names the problem." error={e.title}>
         <input
           id="title"
@@ -82,6 +97,8 @@ export function ProblemForm({ action, initial = {}, submitLabel }: Props) {
           {...errProps("description")}
         />
       </Field>
+
+      {suggestDuplicates && <DuplicateSuggestions title={draft.title} description={draft.description} />}
 
       <Field
         id="whoExperiences"
@@ -148,5 +165,51 @@ export function ProblemForm({ action, initial = {}, submitLabel }: Props) {
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Existing Problems that look like the one being written, fetched a moment after typing stops.
+ * Purely advisory: the person can ignore it and post anyway.
+ */
+function DuplicateSuggestions({ title, description }: { title: string; description: string }) {
+  const copy = pages.duplicates;
+  const [matches, setMatches] = useState<DraftMatch[]>([]);
+  const latest = useRef(0);
+
+  useEffect(() => {
+    const ticket = ++latest.current;
+    const timer = window.setTimeout(async () => {
+      const found = title.trim().length + description.trim().length < 8 ? [] : await similarProblemsAction(title, description);
+      if (ticket === latest.current) setMatches(found); // ignore answers to older keystrokes
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [title, description]);
+
+  if (matches.length === 0) return null;
+  return (
+    <section aria-labelledby="duplicates-heading" aria-live="polite" className="rounded-[22px] bg-signal p-5 text-signal-foreground">
+      <h2 id="duplicates-heading" className="flex items-center gap-2 font-display text-lg font-black tracking-tight">
+        <CopyIcon className="size-4" aria-hidden="true" /> {copy.title}
+      </h2>
+      <p className="mt-1 text-sm opacity-80">{copy.body}</p>
+      <ul className="mt-4 grid gap-2">
+        {matches.map((m) => (
+          <li key={m.id} className="flex items-center justify-between gap-3 rounded-2xl bg-white/70 px-4 py-3 dark:bg-black/20">
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{m.title}</span>
+              <span className="font-mono text-[11px] opacity-70">{copy.facing(m.facingCount)}</span>
+            </span>
+            <Link
+              href={`/problems/${m.id}#contributions-heading`}
+              target="_blank"
+              className={cn(buttonVariants({ size: "sm" }), "shrink-0")}
+            >
+              {copy.open} <ArrowUpRightIcon aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -55,3 +55,33 @@ In local mode files are saved under `.data/uploads`. On Supabase they go to a **
 3. Optional: set `SUPABASE_STORAGE_BUCKET` if you named the bucket differently.
 
 Members download through the app (`/clans/<clan>/rooms/<room>/files/<file>`), which checks membership before streaming the bytes, so the bucket needs no public access or storage policies.
+
+## 9. Related problems and search (optional AI)
+
+Related problems, the duplicate warning while posting, and search work out of the box with a
+built-in word matcher (it matches shared words and word forms). For matching by meaning, add a
+[Voyage AI](https://www.voyageai.com/) key to `.env.local`:
+
+```bash
+VOYAGE_API_KEY=pa-...
+```
+
+Then embed the existing Problems with the new model, and in admin settings raise the related
+problems minimum score (real models score higher; around 50 is a good start):
+
+```bash
+npm run sample-data -- embed
+```
+
+The database needs the `vector` extension; the migrations enable it (Supabase has it built in).
+
+## 10. Sample data for testing
+
+```bash
+npm run sample-data -- load     # 60 realistic Problems by 14 sample people; safe to run again
+npm run sample-data -- remove   # deletes the sample people and everything they made
+```
+
+For a local database without Supabase, prefix with `DB_DRIVER=pglite PGLITE_DIR=.data/local-pglite`.
+A local PGlite folder made before the PGlite 0.6 upgrade can't be opened any more: delete it (or
+move it aside) and load the sample data again.

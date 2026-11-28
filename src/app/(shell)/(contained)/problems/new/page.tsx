@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Post a problem" };
 
 async function SignedInForm() {
   await requireUser("/problems/new");
-  return <ProblemForm action={createProblemAction} submitLabel="Post problem" />;
+  return <ProblemForm action={createProblemAction} submitLabel="Post problem" suggestDuplicates />;
 }
 
 export default function NewProblemPage() {

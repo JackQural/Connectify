@@ -94,6 +94,9 @@ export const pages = {
     openRoom: "Open the Room",
     workingOn: "is working on this",
     yourClans: "Your Clans",
+    relatedTitle: "Related problems",
+    relatedEmpty: "Nothing similar yet. Related problems appear as more people post.",
+    match: (score: number) => `${Math.round(score * 100)}% match`,
   },
 
   newProblem: {
@@ -106,6 +109,28 @@ export const pages = {
       { title: "Say who it hurts", body: "Students, shop owners, parents of toddlers… the more specific, the faster others recognise it." },
       { title: "Show the workaround", body: "What people do today tells solvers what “better” has to beat." },
     ],
+  },
+
+  duplicates: {
+    title: "Is it one of these?",
+    body: "These look similar. If one is your problem, open it and say “I face this too”, so its count grows instead of splitting.",
+    open: "Open",
+    facing: (n: number) => (n === 1 ? "1 person faces this" : `${n} people face this`),
+  },
+
+  search: {
+    eyebrow: "Search",
+    headline: { plain: "find", accent: "anything.", label: "Search" } satisfies Headline,
+    description: "Problems, Clans and people. Problems match by meaning as well as exact words.",
+    placeholder: "Try “bus late”, “water tanker”, a Clan or a name",
+    button: "Search",
+    problems: "Problems",
+    clans: "Clans",
+    people: "People",
+    meaningOnly: "Similar meaning",
+    none: (q: string) => `Nothing matches “${q}” yet.`,
+    noneBody: "Try fewer or different words, or post it as a new problem.",
+    start: "Type at least two letters.",
   },
 
   editProblem: {

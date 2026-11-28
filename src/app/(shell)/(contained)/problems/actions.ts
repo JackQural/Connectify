@@ -2,9 +2,12 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { contribute, withdrawContribution } from "@/core/contributions";
 import { createProblem, deleteProblem, updateProblem, type ProblemInput } from "@/core/problems";
-import { requireUser } from "@/server/auth";
+import { similarToDraft } from "@/core/similarity";
+import { embedProblemSafely, getEmbeddingProvider } from "@/server/ai";
+import { getSignedInUser, requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 
 /** What the form shows after a failed submit: the errors, plus what the person typed. */
@@ -35,17 +38,22 @@ function readForm(formData: FormData): { input: ProblemInput; values: Record<str
 export async function createProblemAction(prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser("/problems/new");
   const { input, values } = readForm(formData);
-  const result = await createProblem(await getDb(), user.id, input);
+  const db = await getDb();
+  const result = await createProblem(db, user.id, input);
   if (!result.ok) return { errors: result.errors, values, attempt: prev.attempt + 1 };
-  redirect(`/problems/${result.problem.id}`);
+  const id = result.problem.id;
+  after(() => embedProblemSafely(db, id)); // related Problems; never delays the redirect
+  redirect(`/problems/${id}`);
 }
 
 export async function updateProblemAction(problemId: string, prev: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser(`/problems/${problemId}/edit`);
   const { input, values } = readForm(formData);
-  const result = await updateProblem(await getDb(), user.id, problemId, input);
+  const db = await getDb();
+  const result = await updateProblem(db, user.id, problemId, input);
   if (!result.ok && "reason" in result) redirect("/");
   if (!result.ok) return { errors: result.errors, values, attempt: prev.attempt + 1 };
+  after(() => embedProblemSafely(db, problemId));
   redirect(`/problems/${problemId}`);
 }
 
@@ -78,4 +86,21 @@ export async function withdrawContributionAction(problemId: string): Promise<voi
   const user = await requireUser(`/problems/${problemId}`);
   await withdrawContribution(await getDb(), user.id, problemId);
   refresh();
+}
+
+/** A possible duplicate shown while someone writes a new Problem. */
+export type DraftMatch = { id: string; title: string; facingCount: number; score: number };
+
+/** Existing Problems similar to the draft being typed (debounced by the form). Signed-in only. */
+export async function similarProblemsAction(title: string, description: string): Promise<DraftMatch[]> {
+  if (!(await getSignedInUser())) return [];
+  try {
+    const matches = await similarToDraft(await getDb(), getEmbeddingProvider(), {
+      title: String(title).slice(0, 200),
+      description: String(description).slice(0, 2000),
+    });
+    return matches.map((m) => ({ id: m.problem.id, title: m.problem.title, facingCount: m.problem.facingCount, score: m.score }));
+  } catch {
+    return []; // suggestions are a nicety; never block posting
+  }
 }

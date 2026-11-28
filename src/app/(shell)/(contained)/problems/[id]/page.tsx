@@ -12,6 +12,7 @@ import { getContributionSummary } from "@/core/contributions";
 import { getProblem } from "@/core/problems";
 import { clansWorkingOn } from "@/core/rooms";
 import { getSettings } from "@/core/settings";
+import { relatedProblems } from "@/core/similarity";
 import { Panel, PageBody, SectionHeading, Eyebrow } from "@/features/page/page-body";
 import { heroChip, PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
 import { facingText, formatDate } from "@/features/problems/labels";
@@ -51,7 +52,7 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
   const user = await getSignedInUser(); // also marks this as per-request
   const { id } = await params;
   const db = await getDb();
-  const [problem, contributions, working, myClans, comments, attachments, settings] = await Promise.all([
+  const [problem, contributions, working, myClans, comments, attachments, settings, related] = await Promise.all([
     getProblem(db, id),
     getContributionSummary(db, id, user?.id ?? null),
     clansWorkingOn(db, id),
@@ -59,6 +60,7 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
     listComments(db, id),
     listAttachments(db, id),
     getSettings(db),
+    relatedProblems(db, id),
   ]);
   if (!problem) notFound();
   const copy = pages.problem;
@@ -109,8 +111,18 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
             <p className="font-mono text-[11px] tracking-[0.14em] uppercase opacity-70">
               {problem.validated ? copy.meterDone : copy.meterTitle}
             </p>
-            <Meter label={copy.meterPeople} value={problem.facingCount} goal={settings.validated_min_people} tone="bg-[#ff6a3d]" />
-            <Meter label={copy.meterStories} value={contributions.experiences.length} goal={settings.validated_min_written} tone="bg-[#ffd60a]" />
+            <Meter
+              label={copy.meterPeople}
+              value={problem.facingCount}
+              goal={settings.validated_min_people}
+              tone="bg-[#ff6a3d]"
+            />
+            <Meter
+              label={copy.meterStories}
+              value={contributions.experiences.length}
+              goal={settings.validated_min_written}
+              tone="bg-[#ffd60a]"
+            />
           </div>
         }
       />
@@ -124,7 +136,9 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
           <dl className="grid gap-5 sm:grid-cols-2">
             <div className="rounded-[24px] bg-accent p-6 text-accent-foreground">
               <dt className="font-mono text-[11px] tracking-[0.14em] uppercase opacity-70">{copy.who}</dt>
-              <dd className="mt-3 font-display text-xl leading-snug font-extrabold tracking-tight break-words">{problem.whoExperiences}</dd>
+              <dd className="mt-3 font-display text-xl leading-snug font-extrabold tracking-tight break-words">
+                {problem.whoExperiences}
+              </dd>
             </div>
             <div className="rounded-[24px] bg-signal p-6 text-signal-foreground">
               <dt className="font-mono text-[11px] tracking-[0.14em] uppercase opacity-70">{copy.workaround}</dt>
@@ -198,7 +212,9 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
           </Panel>
 
           <Panel aria-labelledby="comments-heading">
-            <SectionHeading id="comments-heading">{comments.length === 1 ? "1 comment" : `${comments.length} comments`}</SectionHeading>
+            <SectionHeading id="comments-heading">
+              {comments.length === 1 ? "1 comment" : `${comments.length} comments`}
+            </SectionHeading>
             {comments.length > 0 && (
               <ul aria-label="Comments" className="mt-6 grid gap-3">
                 {comments.map((c) => (
@@ -208,7 +224,10 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
             )}
             <div className="mt-6">
               {!user ? (
-                <Link href={signInUrl(here)} className="font-medium underline decoration-brand/50 underline-offset-4 hover:decoration-brand">
+                <Link
+                  href={signInUrl(here)}
+                  className="font-medium underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+                >
                   {copy.signInToComment}
                 </Link>
               ) : needsOnboarding ? (
@@ -220,46 +239,81 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
           </Panel>
         </div>
 
-        <Panel as="aside" aria-labelledby="clans-heading" className="lg:sticky lg:top-24">
-          <div className="flex items-center justify-between gap-3">
-            <SectionHeading id="clans-heading" className="text-xl">
-              {copy.clansTitle}
-            </SectionHeading>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted font-display font-black tabular-nums">
-              {working.length}
-            </span>
-          </div>
-
-          {working.length === 0 ? (
-            <p className="mt-4 text-[15px] text-muted-foreground">{copy.noClans}</p>
-          ) : (
-            <ul aria-label="Clans working on this" className="mt-5 grid gap-2">
-              {working.map((w) => (
-                <li key={w.id} className="rounded-2xl bg-muted/60 p-4">
-                  <Link href={`/clans/${w.slug}`} className="font-display text-lg font-extrabold tracking-tight hover:text-brand">
-                    {w.name}
-                  </Link>{" "}
-                  <span className="text-sm text-muted-foreground">{copy.workingOn}</span>
-                  {myClanIds.has(w.id) && (
-                    <Link
-                      href={`/clans/${w.slug}/rooms/${w.roomId}`}
-                      className="mt-2 flex items-center gap-1 text-sm font-medium text-brand hover:underline"
-                    >
-                      {copy.openRoom} <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {canOpenWith.length > 0 && (
-            <div className="mt-6 border-t border-foreground/10 pt-6">
-              <Eyebrow className="mb-3">{copy.yourClans}</Eyebrow>
-              <OpenRoomForm action={openRoomAction.bind(null, problem.id)} clans={canOpenWith} />
+        <div className="grid gap-8 lg:sticky lg:top-24">
+          <Panel as="aside" aria-labelledby="clans-heading">
+            <div className="flex items-center justify-between gap-3">
+              <SectionHeading id="clans-heading" className="text-xl">
+                {copy.clansTitle}
+              </SectionHeading>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted font-display font-black tabular-nums">
+                {working.length}
+              </span>
             </div>
-          )}
-        </Panel>
+
+            {working.length === 0 ? (
+              <p className="mt-4 text-[15px] text-muted-foreground">{copy.noClans}</p>
+            ) : (
+              <ul aria-label="Clans working on this" className="mt-5 grid gap-2">
+                {working.map((w) => (
+                  <li key={w.id} className="rounded-2xl bg-muted/60 p-4">
+                    <Link
+                      href={`/clans/${w.slug}`}
+                      className="font-display text-lg font-extrabold tracking-tight hover:text-brand"
+                    >
+                      {w.name}
+                    </Link>{" "}
+                    <span className="text-sm text-muted-foreground">{copy.workingOn}</span>
+                    {myClanIds.has(w.id) && (
+                      <Link
+                        href={`/clans/${w.slug}/rooms/${w.roomId}`}
+                        className="mt-2 flex items-center gap-1 text-sm font-medium text-brand hover:underline"
+                      >
+                        {copy.openRoom} <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {canOpenWith.length > 0 && (
+              <div className="mt-6 border-t border-foreground/10 pt-6">
+                <Eyebrow className="mb-3">{copy.yourClans}</Eyebrow>
+                <OpenRoomForm action={openRoomAction.bind(null, problem.id)} clans={canOpenWith} />
+              </div>
+            )}
+          </Panel>
+
+          <Panel as="aside" aria-labelledby="related-heading">
+            <SectionHeading id="related-heading" className="text-xl">
+              {copy.relatedTitle}
+            </SectionHeading>
+            {related.length === 0 ? (
+              <p className="mt-4 text-[15px] text-muted-foreground">{copy.relatedEmpty}</p>
+            ) : (
+              <ul aria-label="Related problems" className="mt-5 grid gap-2">
+                {related.map(({ problem: r, score }) => (
+                  <li key={r.id}>
+                    <Link
+                      href={`/problems/${r.id}`}
+                      className="group block rounded-2xl bg-muted/60 p-4 transition-colors hover:bg-muted"
+                    >
+                      <span className="block font-display leading-snug font-extrabold tracking-tight group-hover:text-brand">
+                        {r.title}
+                      </span>
+                      <span className="mt-2 flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                        <span className="rounded-full bg-signal px-2 py-0.5 font-semibold text-signal-foreground">
+                          {copy.match(score)}
+                        </span>
+                        {facingText(r.facingCount)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
       </PageBody>
     </article>
   );
@@ -279,13 +333,18 @@ export async function generateMetadata({ params }: PageProps<"/problems/[id]">):
   const { id } = await params;
   const problem = await getProblem(await getDb(), id);
   if (!problem) return { title: "Problem not found" };
-  const description =
-    problem.description.length > 180 ? `${problem.description.slice(0, 177).trimEnd()}…` : problem.description;
+  const description = problem.description.length > 180 ? `${problem.description.slice(0, 177).trimEnd()}…` : problem.description;
   return {
     title: problem.title,
     description,
     alternates: { canonical: `/problems/${problem.id}` },
-    openGraph: { type: "article", title: problem.title, description, authors: [problem.author.name], tags: problem.tags },
+    openGraph: {
+      type: "article",
+      title: problem.title,
+      description,
+      authors: [problem.author.name],
+      tags: problem.tags,
+    },
     twitter: { card: "summary_large_image", title: problem.title, description },
   };
 }

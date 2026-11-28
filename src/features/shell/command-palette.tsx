@@ -16,7 +16,7 @@ const COMMANDS: Command[] = [
   { id: "profile", label: "My profile", group: "Go to", href: "/profile", icon: UserIcon, keywords: "account me" },
 ];
 
-/** ⌘K / Ctrl+K quick navigation. Searching Problems, Clans and people arrives with ticket 19. */
+/** ⌘K / Ctrl+K quick navigation; typing anything also offers a full search of Problems, Clans and people. */
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -24,8 +24,11 @@ export function CommandPalette() {
   const router = useRouter();
 
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? COMMANDS.filter((c) => `${c.label} ${c.keywords ?? ""}`.toLowerCase().includes(q)) : COMMANDS;
+    const q = query.trim();
+    if (!q) return COMMANDS;
+    const matches = COMMANDS.filter((c) => `${c.label} ${c.keywords ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+    const searchAll: Command = { id: "search", label: `Search for “${q}”`, group: "Search", href: `/search?q=${encodeURIComponent(q)}`, icon: SearchIcon };
+    return q.length >= 2 ? [searchAll, ...matches] : matches;
   }, [query]);
 
   useEffect(() => {
@@ -77,8 +80,8 @@ export function CommandPalette() {
               aria-expanded="true"
               aria-controls="command-results"
               aria-activedescendant={results[active] ? `cmd-${results[active].id}` : undefined}
-              aria-label="Where do you want to go?"
-              placeholder="Where do you want to go?"
+              aria-label="Search or jump to…"
+              placeholder="Search problems, Clans, people, or jump to…"
               onChange={(e) => {
                 setQuery(e.target.value);
                 setActive(0);

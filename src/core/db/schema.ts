@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, vector } from "drizzle-orm/pg-core";
 import { FREQUENCIES, IMPACTS } from "../problem-rules";
 
 /**
@@ -314,4 +314,24 @@ export const problemAttachments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
   (t) => [index("problem_attachments_problem_idx").on(t.problemId, t.createdAt)],
+).enableRLS();
+
+/** Length of every stored embedding. Providers must return vectors of exactly this size. */
+export const EMBEDDING_DIMENSIONS = 1024;
+
+/**
+ * One meaning-vector per Problem (pgvector), for related Problems, duplicate warnings and search.
+ * `model` names the provider that made it: vectors from different models are never compared.
+ */
+export const problemEmbeddings = pgTable(
+  "problem_embeddings",
+  {
+    problemId: uuid("problem_id")
+      .primaryKey()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    model: text("model").notNull(),
+    embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("problem_embeddings_hnsw_idx").using("hnsw", t.embedding.op("vector_cosine_ops"))],
 ).enableRLS();
