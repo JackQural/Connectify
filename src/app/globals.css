@@ -1,26 +1,240 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Connectify — Stitch "Alexandria Editorial" (Light) & "Obsidian Signal Atelier" (Dark)
+ * Calibrated surfaces, 1px hairline structure, editorial serif headings, monospace telemetry.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --canvas: #fafaf8;
+  --surface: #ffffff;
+  --surface-low: #f5f3f4;
+  --surface-high: #efedee;
+  --ink: #111827;
+  --ink-muted: #4b5563;
+  --ink-subtle: #6b7280;
+  --border-hairline: #e5e5e0;
+  --border-subtle: #eeeeec;
+  --border-strong: #c8c8c2;
+
+  --accent-primary: #094cb2;
+  --accent-primary-hover: #073d91;
+  --accent-primary-soft: rgba(37, 99, 235, 0.08);
+  --accent-primary-border: rgba(37, 99, 235, 0.28);
+
+  --signal-vermilion: #ff5a36;
+  --signal-emerald: #047857;
+  --signal-emerald-soft: #ecfdf5;
+  --signal-emerald-border: #a7f3d0;
+  --signal-sky: #0284c7;
+  --signal-sky-soft: #f0f9ff;
+  --signal-sky-border: #bae6fd;
+  --signal-amber: #b45309;
+  --signal-amber-soft: #fef3c7;
+  --signal-amber-border: #fde68a;
+  --signal-danger: #ba1a1a;
+  --signal-danger-soft: #fef2f2;
+  --signal-danger-border: #fecaca;
+
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow-elevated: 0 12px 32px -8px rgba(17, 24, 39, 0.12), 0 0 0 1px rgba(17, 24, 39, 0.04);
+  --grid-dot: rgba(17, 24, 39, 0.06);
+}
+
+.dark {
+  --canvas: #09090b;
+  --surface: #111114;
+  --surface-low: #16161a;
+  --surface-high: #1e1e24;
+  --ink: #e5e1e4;
+  --ink-muted: #a1a1aa;
+  --ink-subtle: #71717a;
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-subtle: rgba(255, 255, 255, 0.05);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  --accent-primary: #3b82f6;
+  --accent-primary-hover: #60a5fa;
+  --accent-primary-soft: rgba(59, 130, 246, 0.14);
+  --accent-primary-border: rgba(59, 130, 246, 0.35);
+
+  --signal-vermilion: #ff5a36;
+  --signal-emerald: #10b981;
+  --signal-emerald-soft: rgba(16, 185, 129, 0.12);
+  --signal-emerald-border: rgba(16, 185, 129, 0.3);
+  --signal-sky: #38bdf8;
+  --signal-sky-soft: rgba(14, 165, 233, 0.14);
+  --signal-sky-border: rgba(14, 165, 233, 0.32);
+  --signal-amber: #f59e0b;
+  --signal-amber-soft: rgba(245, 158, 11, 0.12);
+  --signal-amber-border: rgba(245, 158, 11, 0.3);
+  --signal-danger: #f87171;
+  --signal-danger-soft: rgba(239, 68, 68, 0.12);
+  --signal-danger-border: rgba(239, 68, 68, 0.3);
+
+  --shadow-card: inset 0 1px 0 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-elevated: 0 20px 44px -10px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --grid-dot: rgba(255, 255, 255, 0.045);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-surface: var(--surface);
+  --color-surface-low: var(--surface-low);
+  --color-surface-high: var(--surface-high);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-hairline: var(--border-hairline);
+  --color-hairline-subtle: var(--border-subtle);
+  --color-hairline-strong: var(--border-strong);
+  --color-primary: var(--accent-primary);
+  --color-primary-hover: var(--accent-primary-hover);
+  --color-primary-soft: var(--accent-primary-soft);
+  --color-primary-border: var(--accent-primary-border);
+  --color-vermilion: var(--signal-vermilion);
+  --color-emerald-signal: var(--signal-emerald);
+  --color-emerald-soft: var(--signal-emerald-soft);
+  --color-emerald-border: var(--signal-emerald-border);
+  --color-sky-signal: var(--signal-sky);
+  --color-sky-soft: var(--signal-sky-soft);
+  --color-sky-border: var(--signal-sky-border);
+  --color-amber-signal: var(--signal-amber);
+  --color-amber-soft: var(--signal-amber-soft);
+  --color-amber-border: var(--signal-amber-border);
+  --color-danger-signal: var(--signal-danger);
+  --color-danger-soft: var(--signal-danger-soft);
+  --color-danger-border: var(--signal-danger-border);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-headline: var(--font-noto-serif), Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background-color: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+  }
+  ::selection {
+    background-color: var(--accent-primary);
+    color: #ffffff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Editorial paper / obsidian micro-grid background */
+.editorial-grid-bg {
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Tactile Stitch Card */
+.editorial-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.editorial-card:hover {
+  border-color: var(--border-strong);
+}
+
+.tactile-btn {
+  transition:
+    transform 100ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 160ms ease;
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Entrance choreography */
+@keyframes atelierFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-atelier-in {
+  animation: atelierFadeSlide 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes resonanceRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.animate-resonance-ring {
+  animation: resonanceRing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-low) 25%,
+    var(--surface-high) 50%,
+    var(--surface-low) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.5s infinite linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-atelier-in,
+  .animate-resonance-ring,
+  .shimmer-skeleton,
+  .animate-pulse,
+  .animate-ping {
+    animation: none !important;
+  }
+  .editorial-card,
+  .tactile-btn {
+    transition: none !important;
+  }
 }

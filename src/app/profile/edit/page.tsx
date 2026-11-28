@@ -21,9 +21,14 @@ async function EditPicks() {
 
 export default function EditProfilePage() {
   return (
-    <section className="space-y-6">
-      <h1 className="text-2xl font-bold">Your skills and interests</h1>
-      <Suspense fallback={<p className="opacity-60">Loading…</p>}>
+    <section className="mx-auto max-w-2xl space-y-6">
+      <header className="space-y-2 border-b border-hairline pb-4">
+        <span className="inline-block rounded border border-hairline bg-surface-low px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
+          Profile Preferences
+        </span>
+        <h1 className="font-headline text-2xl font-bold tracking-tight text-ink sm:text-3xl">Your skills and interests</h1>
+      </header>
+      <Suspense fallback={<div className="shimmer-skeleton h-80 rounded-lg border border-hairline" />}>
         <EditPicks />
       </Suspense>
     </section>

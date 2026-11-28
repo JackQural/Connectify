@@ -12,7 +12,7 @@ type Props = {
 };
 
 export const input =
-  "w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 dark:border-white/20 aria-[invalid=true]:border-red-500";
+  "w-full rounded-md border border-hairline bg-surface-low px-3 py-2 text-sm text-ink placeholder:text-ink-subtle transition-colors focus:border-primary focus:bg-surface focus:outline-none aria-[invalid=true]:border-danger-signal";
 
 export function Field({
   id,
@@ -28,14 +28,14 @@ export function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block font-medium">
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-wide text-ink">
         {label}
       </label>
-      {hint && <p className="text-sm opacity-70">{hint}</p>}
+      {hint && <p className="text-xs text-ink-subtle">{hint}</p>}
       {children}
       {error && (
-        <p id={`${id}-error`} className="text-sm text-red-600 dark:text-red-400">
+        <p id={`${id}-error`} className="text-xs font-medium text-danger-signal">
           {error}
         </p>
       )}
@@ -51,7 +51,7 @@ export function ProblemForm({ action, initial = {}, submitLabel }: Props) {
 
   return (
     // React resets a form after its action runs; a new key per attempt re-creates it with what was typed and picked.
-    <form key={state.attempt} action={formAction} className="space-y-5" noValidate>
+    <form key={state.attempt} action={formAction} className="editorial-card space-y-5 rounded-lg p-5 sm:p-6" noValidate>
       <Field id="title" label="Title" hint="One line that names the problem." error={e.title}>
         <input id="title" name="title" defaultValue={v.title} maxLength={LIMITS.title.max} className={input} {...errProps("title")} />
       </Field>
@@ -107,12 +107,14 @@ export function ProblemForm({ action, initial = {}, submitLabel }: Props) {
         <input id="tags" name="tags" defaultValue={v.tags} className={input} {...errProps("tags")} />
       </Field>
 
-      <button
-        disabled={pending}
-        className="rounded-full bg-foreground px-6 py-3 font-medium text-background disabled:opacity-60"
-      >
-        {pending ? "Saving…" : submitLabel}
-      </button>
+      <div className="border-t border-hairline-subtle pt-4">
+        <button
+          disabled={pending}
+          className="tactile-btn inline-flex items-center justify-center rounded-md bg-primary px-5 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-primary-hover disabled:opacity-60"
+        >
+          {pending ? "Saving…" : submitLabel}
+        </button>
+      </div>
     </form>
   );
 }

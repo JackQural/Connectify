@@ -21,7 +21,7 @@ export function PicksForm({ action, options, initial, submitLabel }: Props) {
 
   return (
     // A new key per attempt re-creates the form with what was ticked, since React resets forms after actions.
-    <form key={state.attempt} action={run} className="space-y-8" noValidate>
+    <form key={state.attempt} action={run} className="editorial-card space-y-8 rounded-lg p-5 sm:p-6" noValidate>
       <PickGroup
         name="skillIds"
         legend="Your skills"
@@ -38,9 +38,14 @@ export function PicksForm({ action, options, initial, submitLabel }: Props) {
         checked={state.interestIds}
         error={state.errors.interests}
       />
-      <button disabled={pending} className="rounded-full bg-foreground px-6 py-3 font-medium text-background disabled:opacity-60">
-        {pending ? "Saving…" : submitLabel}
-      </button>
+      <div className="border-t border-hairline-subtle pt-4">
+        <button
+          disabled={pending}
+          className="tactile-btn inline-flex items-center justify-center rounded-md bg-primary px-6 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-primary-hover disabled:opacity-60"
+        >
+          {pending ? "Saving…" : submitLabel}
+        </button>
+      </div>
     </form>
   );
 }
@@ -63,13 +68,13 @@ function PickGroup({
   const errorId = `${name}-error`;
   return (
     <fieldset className="space-y-3" aria-describedby={error ? errorId : undefined} aria-invalid={Boolean(error)}>
-      <legend className="text-lg font-semibold">{legend}</legend>
-      <p className="text-sm opacity-70">{hint}</p>
+      <legend className="font-headline text-lg font-bold text-ink">{legend}</legend>
+      <p className="text-xs text-ink-muted">{hint}</p>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <label
             key={o.id}
-            className="cursor-pointer rounded-full border border-black/15 px-3 py-1.5 text-sm has-[:checked]:border-foreground has-[:checked]:bg-foreground has-[:checked]:text-background dark:border-white/20"
+            className="tactile-btn cursor-pointer select-none rounded-md border border-hairline bg-surface-low px-3 py-1.5 text-xs font-medium text-ink-muted transition-all hover:border-hairline-strong hover:text-ink has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-white has-[:checked]:shadow-xs"
           >
             <input type="checkbox" name={name} value={o.id} defaultChecked={checked.includes(o.id)} className="sr-only" />
             {o.name}
@@ -77,7 +82,7 @@ function PickGroup({
         ))}
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p id={errorId} role="alert" className="text-xs font-medium text-danger-signal">
           {error}
         </p>
       )}

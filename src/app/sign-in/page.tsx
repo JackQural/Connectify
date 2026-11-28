@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { HubIcon } from "@/components/icons";
 import { safeNextPath, testAuthEnabled } from "@/server/auth-config";
 import { signInWith } from "./actions";
 
@@ -8,8 +9,8 @@ const ERRORS: Record<string, string> = {
   missing_code: "Sign-in didn't finish. Please try again.",
 };
 
-const button =
-  "w-full rounded-full border border-black/15 px-6 py-3 font-medium hover:bg-black/5 dark:border-white/20 dark:hover:bg-white/10";
+const oauthButton =
+  "tactile-btn flex w-full items-center justify-center gap-2 rounded-md border border-hairline bg-surface-low px-4 py-2.5 text-xs font-semibold text-ink hover:border-hairline-strong hover:bg-surface-high cursor-pointer";
 
 /** Reads ?error and ?next (request-time data, so it streams inside Suspense). */
 async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-in">["searchParams"] }) {
@@ -18,42 +19,57 @@ async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-
   const next = safeNextPath(typeof rawNext === "string" ? rawNext : null);
 
   return (
-    <>
+    <div className="space-y-5">
       {message && (
-        <p role="alert" className="rounded-lg bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+        <p role="alert" className="rounded-md border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger-signal">
           {message}
         </p>
       )}
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <form action={signInWith.bind(null, "google", next)}>
-          <button className={button}>Continue with Google</button>
+          <button className={oauthButton}>Continue with Google</button>
         </form>
         <form action={signInWith.bind(null, "github", next)}>
-          <button className={button}>Continue with GitHub</button>
+          <button className={oauthButton}>Continue with GitHub</button>
         </form>
       </div>
 
       {testAuthEnabled() && (
-        <form action="/auth/test-sign-in" method="post" className="space-y-2 border-t pt-6">
+        <form action="/auth/test-sign-in" method="post" className="space-y-2.5 border-t border-hairline-subtle pt-5">
           <input type="hidden" name="next" value={next} />
-          <label className="block text-sm font-medium" htmlFor="test-name">
+          <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted" htmlFor="test-name">
             Test sign-in (development only)
           </label>
-          <input id="test-name" name="name" className="w-full rounded border px-3 py-2" defaultValue="Test User" />
-          <button className={button}>Test sign-in</button>
+          <input
+            id="test-name"
+            name="name"
+            className="w-full rounded-md border border-hairline bg-surface-low px-3 py-2 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
+            defaultValue="Test User"
+          />
+          <button className="tactile-btn w-full rounded-md bg-primary px-4 py-2.5 text-xs font-semibold text-white hover:bg-primary-hover cursor-pointer">
+            Test sign-in
+          </button>
         </form>
       )}
-    </>
+    </div>
   );
 }
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
-    <section className="mx-auto max-w-sm space-y-6 py-8">
-      <h1 className="text-2xl font-bold">Sign in to Connectify</h1>
-      <Suspense fallback={<p className="opacity-60">Loading…</p>}>
-        <SignInOptions searchParams={searchParams} />
-      </Suspense>
+    <section className="mx-auto max-w-md py-8">
+      <div className="editorial-card animate-atelier-in space-y-6 rounded-xl p-6 sm:p-8">
+        <div className="space-y-2 text-center">
+          <span className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary-border bg-primary-soft text-primary">
+            <HubIcon className="h-5 w-5" />
+          </span>
+          <h1 className="font-headline text-2xl font-bold tracking-tight text-ink">Sign in to Connectify</h1>
+          <p className="text-xs text-ink-muted">Join the collective to validate problems and collaborate in Clans.</p>
+        </div>
+        <Suspense fallback={<div className="shimmer-skeleton h-36 rounded-md" />}>
+          <SignInOptions searchParams={searchParams} />
+        </Suspense>
+      </div>
     </section>
   );
 }

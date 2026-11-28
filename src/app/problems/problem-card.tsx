@@ -1,12 +1,16 @@
 import Link from "next/link";
 import type { ProblemStatus, ProblemView } from "@/core/problems";
+import { ArrowRightIcon, ClockIcon, WavesIcon } from "@/components/icons";
 import { FREQUENCY_LABELS, IMPACT_LABELS, STATUS_LABELS, facingText, formatDate } from "./labels";
 
 export function TagList({ tags }: { tags: string[] }) {
   return (
-    <ul className="flex flex-wrap gap-2" aria-label="Problem tags">
+    <ul className="flex flex-wrap gap-1.5" aria-label="Problem tags">
       {tags.map((t) => (
-        <li key={t} className="rounded-full bg-black/5 px-3 py-0.5 text-sm dark:bg-white/10">
+        <li
+          key={t}
+          className="rounded border border-hairline bg-surface-low px-2 py-0.5 font-mono text-[11px] font-medium text-ink-muted"
+        >
           #{t}
         </li>
       ))}
@@ -16,28 +20,59 @@ export function TagList({ tags }: { tags: string[] }) {
 
 export function ProblemMeta({ problem }: { problem: ProblemView }) {
   return (
-    <p className="text-sm opacity-70">
-      {problem.author.name} · {formatDate(problem.createdAt)} · {FREQUENCY_LABELS[problem.frequency]} ·{" "}
-      {IMPACT_LABELS[problem.impact]} impact
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+      <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+        <span
+          aria-hidden="true"
+          className="inline-flex h-5 w-5 items-center justify-center rounded border border-hairline bg-surface-low font-mono text-[10px] font-bold text-ink"
+        >
+          {problem.author.name.charAt(0).toUpperCase()}
+        </span>
+        {problem.author.name}
+      </span>
+      <span className="text-ink-subtle">·</span>
+      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-ink-subtle">
+        <ClockIcon className="h-3 w-3" />
+        {formatDate(problem.createdAt)}
+      </span>
+      <span className="text-ink-subtle">·</span>
+      <span className="font-mono text-[11px] text-ink-subtle">{FREQUENCY_LABELS[problem.frequency]}</span>
+      <span className="text-ink-subtle">·</span>
+      <span
+        className={`font-mono text-[11px] font-medium ${
+          problem.impact === "critical"
+            ? "text-danger-signal"
+            : problem.impact === "high"
+              ? "text-amber-signal"
+              : "text-ink-subtle"
+        }`}
+      >
+        {IMPACT_LABELS[problem.impact]} impact
+      </span>
     </p>
   );
 }
 
 export function ValidatedBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/10 px-2.5 py-0.5 text-sm font-medium text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300">
-      <span aria-hidden="true">✓</span> Validated
+    <span className="inline-flex items-center gap-1 rounded border border-emerald-border bg-emerald-soft px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wide text-emerald-signal">
+      ✓ Validated
     </span>
   );
 }
 
-/** "Being solved" once a Clan has a Room for it; "Open" is the default and not shown on cards. */
 export function StatusBadge({ status }: { status: ProblemStatus }) {
   if (status === "open") {
-    return <span className="rounded-full bg-black/5 px-2.5 py-0.5 text-sm font-medium dark:bg-white/10">{STATUS_LABELS.open}</span>;
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded border border-hairline bg-surface-low px-2 py-0.5 font-mono text-[11px] font-medium text-ink-muted">
+        <span className="h-1.5 w-1.5 rounded-full bg-ink-subtle" />
+        {STATUS_LABELS.open}
+      </span>
+    );
   }
   return (
-    <span className="rounded-full bg-sky-600/10 px-2.5 py-0.5 text-sm font-medium text-sky-800 dark:bg-sky-400/15 dark:text-sky-300">
+    <span className="inline-flex items-center gap-1.5 rounded border border-sky-border bg-sky-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-signal">
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-signal" />
       {STATUS_LABELS[status]}
     </span>
   );
@@ -46,25 +81,46 @@ export function StatusBadge({ status }: { status: ProblemStatus }) {
 /** "12 face this" plus the Validated and status badges when earned. */
 export function FacingLine({ problem }: { problem: ProblemView }) {
   return (
-    <p className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="opacity-80">{facingText(problem.facingCount)}</span>
-      {problem.validated && <ValidatedBadge />}
-      {problem.status !== "open" && <StatusBadge status={problem.status} />}
-    </p>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline-subtle pt-3.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-hairline bg-surface-low px-2.5 py-1 font-mono text-xs font-medium text-ink">
+          <WavesIcon className="h-3.5 w-3.5 text-primary" />
+          <span className="tabular-nums">{facingText(problem.facingCount)}</span>
+        </span>
+        {problem.validated && <ValidatedBadge />}
+        {problem.status !== "open" && <StatusBadge status={problem.status} />}
+      </div>
+      <Link
+        href={`/problems/${problem.id}`}
+        className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-ink-subtle transition-colors hover:text-primary"
+      >
+        <span>Inspect</span>
+        <ArrowRightIcon className="h-3 w-3" />
+      </Link>
+    </div>
   );
 }
 
-export function ProblemCard({ problem }: { problem: ProblemView }) {
+export function ProblemCard({ problem, index = 0 }: { problem: ProblemView; index?: number }) {
   return (
-    <article className="space-y-2 rounded-xl border border-black/10 p-4 dark:border-white/15">
-      <h2 className="text-lg font-semibold">
-        <Link href={`/problems/${problem.id}`} className="hover:underline">
+    <article
+      style={{ animationDelay: `${Math.min(index, 6) * 25}ms` }}
+      className="editorial-card animate-atelier-in space-y-3.5 rounded-lg p-5 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ProblemMeta problem={problem} />
+      </div>
+
+      <h2 className="font-headline text-xl font-bold leading-snug tracking-tight text-ink">
+        <Link href={`/problems/${problem.id}`} className="transition-colors hover:text-primary">
           {problem.title}
         </Link>
       </h2>
-      <ProblemMeta problem={problem} />
-      <p className="line-clamp-3 opacity-90">{problem.description}</p>
+
+      <p className="line-clamp-3 break-words text-sm leading-relaxed text-ink-muted">{problem.description}</p>
+
       <TagList tags={problem.tags} />
+
       <FacingLine problem={problem} />
     </article>
   );

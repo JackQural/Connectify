@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, JetBrains_Mono, Noto_Serif } from "next/font/google";
+import { AppShell } from "@/components/app-shell";
+import { UserSidebarSlot } from "@/components/user-badge";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -8,36 +10,45 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const notoSerif = Noto_Serif({
+  variable: "--font-noto-serif",
   subsets: ["latin"],
+  weight: ["400", "600", "700"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "Connectify",
-  description: "Discover, share, validate and solve real-world problems together.",
+  title: "Connectify — Signal Atelier",
+  description: "Discover, validate, and solve real-world problems together.",
 };
+
+const themeScript = `(function(){try{var t=localStorage.getItem('cx-theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}})();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">
-        <header className="border-b border-black/10 dark:border-white/10">
-          <nav className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-            <Link href="/" className="text-lg font-semibold">
-              Connectify
-            </Link>
-            <div className="flex items-center gap-5 text-sm">
-              <Link href="/clans" className="underline-offset-4 hover:underline">
-                Clans
-              </Link>
-              <Link href="/profile" className="underline-offset-4 hover:underline">
-                My profile
-              </Link>
-            </div>
-          </nav>
-        </header>
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${notoSerif.variable} ${jetbrainsMono.variable} h-full antialiased`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
+      <body className="min-h-full">
+        <AppShell
+          userSlot={
+            <Suspense fallback={<div className="shimmer-skeleton h-12 rounded-md border border-hairline" />}>
+              <UserSidebarSlot />
+            </Suspense>
+          }
+        >
+          {children}
+        </AppShell>
       </body>
     </html>
   );

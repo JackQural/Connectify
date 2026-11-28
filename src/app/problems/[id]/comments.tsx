@@ -8,15 +8,15 @@ import { addCommentAction, deleteCommentAction, editCommentAction, type CommentF
 import { formatDate } from "../labels";
 
 const textarea =
-  "w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 dark:border-white/20 aria-[invalid=true]:border-red-500";
+  "w-full rounded-md border border-hairline bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:outline-none aria-[invalid=true]:border-danger-signal";
 const EMPTY: CommentFormState = { error: null, draft: "", attempt: 0 };
 
 export function CommentForm({ problemId }: { problemId: string }) {
   const [state, run, pending] = useActionState(addCommentAction.bind(null, problemId), EMPTY);
   return (
     // A new key per attempt re-creates the form: cleared after posting, keeping the draft after a refusal.
-    <form key={state.attempt} action={run} className="space-y-2" noValidate>
-      <label htmlFor="comment-body" className="block text-sm font-medium">
+    <form key={state.attempt} action={run} className="space-y-2.5 border-t border-hairline-subtle pt-4" noValidate>
+      <label htmlFor="comment-body" className="block text-xs font-semibold text-ink">
         Add a comment
       </label>
       <textarea
@@ -31,7 +31,7 @@ export function CommentForm({ problemId }: { problemId: string }) {
         className={textarea}
       />
       {state.error && (
-        <p id="comment-error" role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p id="comment-error" role="alert" className="text-xs font-medium text-danger-signal">
           {state.error}
         </p>
       )}
@@ -56,7 +56,7 @@ export function CommentItem({ comment, mine }: { comment: CommentView; mine: boo
 
   if (editing) {
     return (
-      <li className="rounded-xl border border-black/10 p-4 dark:border-white/15">
+      <li className="rounded-md border border-hairline bg-surface-low p-4">
         <form key={state.attempt} action={run} className="space-y-2" noValidate>
           <label htmlFor={`edit-${comment.id}`} className="sr-only">
             Edit comment
@@ -72,7 +72,7 @@ export function CommentItem({ comment, mine }: { comment: CommentView; mine: boo
             className={textarea}
           />
           {refused && (
-            <p id={`edit-error-${comment.id}`} role="alert" className="text-sm text-red-600 dark:text-red-400">
+            <p id={`edit-error-${comment.id}`} role="alert" className="text-xs font-medium text-danger-signal">
               {state.error}
             </p>
           )}
@@ -90,9 +90,9 @@ export function CommentItem({ comment, mine }: { comment: CommentView; mine: boo
   }
 
   return (
-    <li className="rounded-xl border border-black/10 p-4 dark:border-white/15">
-      <p className="whitespace-pre-line">{comment.body}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm opacity-70">
+    <li className="rounded-md border border-hairline bg-surface-low p-4">
+      <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink">{comment.body}</p>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-subtle">
         <span>
           {comment.author.name} · {formatDate(comment.createdAt)}
           {comment.editedAt && " · edited"}

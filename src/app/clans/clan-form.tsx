@@ -13,7 +13,7 @@ export function ClanForm({ action }: { action: (prev: FormState, formData: FormD
 
   return (
     // React resets a form after its action runs; a new key per attempt re-creates it with what was typed.
-    <form key={state.attempt} action={formAction} className="space-y-5" noValidate>
+    <form key={state.attempt} action={formAction} className="editorial-card space-y-5 rounded-lg p-5 sm:p-6" noValidate>
       <Field id="name" label="Clan name" hint="Short and memorable. For example: Bus Fixers" error={e.name}>
         <input id="name" name="name" defaultValue={v.name} maxLength={CLAN_LIMITS.name.max} className={input} {...errProps("name")} />
       </Field>
@@ -34,9 +34,14 @@ export function ClanForm({ action }: { action: (prev: FormState, formData: FormD
         <input id="avatarUrl" name="avatarUrl" type="url" defaultValue={v.avatarUrl} className={input} {...errProps("avatarUrl")} />
       </Field>
 
-      <button disabled={pending} className="rounded-full bg-foreground px-6 py-3 font-medium text-background disabled:opacity-60">
-        {pending ? "Creating…" : "Create Clan"}
-      </button>
+      <div className="border-t border-hairline-subtle pt-4">
+        <button
+          disabled={pending}
+          className="tactile-btn inline-flex items-center justify-center rounded-md bg-primary px-5 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-primary-hover disabled:opacity-60"
+        >
+          {pending ? "Creating…" : "Create Clan"}
+        </button>
+      </div>
     </form>
   );
 }
