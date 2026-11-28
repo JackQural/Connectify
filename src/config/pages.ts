@@ -303,6 +303,21 @@ export const pages = {
     noFilesBody: "Upload notes, photos or documents everyone in this Room can open.",
   },
 
+  hunt: {
+    eyebrow: "Treasure Hunt",
+    headline: { plain: "paid work,", accent: "real fixes.", label: "Treasure Hunt" } satisfies Headline,
+    description: "Precious Problems from verified companies, NGOs and known people. Apply, get assigned, deliver, get paid.",
+    paymentNote: "The reward is paid by the poster outside Connectify. Connectify never handles the money.",
+    post: "Post a Precious Problem",
+    onlyVerified: "Only verified accounts can post Precious Problems.",
+    empty: "No Precious Problems yet.",
+    emptyBody: "Paid work from verified organisations will appear here.",
+    status: { open: "Open for applications", assigned: "Assigned", submitted: "Work submitted", completed: "Completed" },
+    applications: (n: number) => (n === 1 ? "1 application" : `${n} applications`),
+    newHeadline: { plain: "post a", accent: "precious problem.", label: "Post a Precious Problem" } satisfies Headline,
+    newDescription: "Describe the work, the reward and what “done” looks like. You'll choose one person or Clan to do it.",
+  },
+
   notFound: {
     eyebrow: "404",
     headline: { plain: "lost in", accent: "space.", label: "Page not found" } satisfies Headline,

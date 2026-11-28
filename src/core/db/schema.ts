@@ -473,3 +473,88 @@ export const notificationMutes = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.type] })],
 ).enableRLS();
+
+export const huntStatus = pgEnum("hunt_status", ["open", "assigned", "submitted", "completed"]);
+
+/**
+ * Treasure Hunt: paid work posted by a verified account, like a freelance job. Separate from
+ * Problems: no "I face this too", never in the normal feeds, not counted for validation. The
+ * reward is shown only; payment happens outside the platform and no payment data is stored.
+ */
+export const preciousProblems = pgTable(
+  "precious_problems",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    posterId: uuid("poster_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    rewardAmount: integer("reward_amount").notNull(),
+    rewardCurrency: text("reward_currency").notNull(),
+    links: jsonb("links").$type<string[]>().notNull().default([]),
+    status: huntStatus("status").notNull().default("open"),
+    /** The one application the work is assigned to (status assigned, submitted or completed). */
+    assignedApplicationId: uuid("assigned_application_id"),
+    deadline: timestamp("deadline", { withTimezone: true, precision: 3 }),
+    completedAt: timestamp("completed_at", { withTimezone: true, precision: 3 }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("precious_problems_status_idx").on(t.status, t.createdAt.desc())],
+).enableRLS();
+
+/** One application per person per Precious Problem, for themselves or for a Clan they are in. */
+export const huntApplications = pgTable(
+  "hunt_applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    preciousId: uuid("precious_id")
+      .notNull()
+      .references(() => preciousProblems.id, { onDelete: "cascade" }),
+    applicantId: uuid("applicant_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clanId: uuid("clan_id").references(() => clans.id, { onDelete: "set null" }),
+    pitch: text("pitch").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("hunt_applications_one_each_idx").on(t.preciousId, t.applicantId)],
+).enableRLS();
+
+export const huntDecision = pgEnum("hunt_decision", ["pending", "accepted", "sent_back"]);
+
+/** Work handed in by the assignee. The poster alone accepts it or sends it back. */
+export const huntSubmissions = pgTable(
+  "hunt_submissions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    preciousId: uuid("precious_id")
+      .notNull()
+      .references(() => preciousProblems.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => huntApplications.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    links: jsonb("links").$type<string[]>().notNull().default([]),
+    decision: huntDecision("decision").notNull().default("pending"),
+    /** The poster's note when sending work back. */
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("hunt_submissions_precious_idx").on(t.preciousId, t.createdAt)],
+).enableRLS();
+
+/** Community stars on submitted work: a public quality signal that decides nothing. */
+export const huntSubmissionStars = pgTable(
+  "hunt_submission_stars",
+  {
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => huntSubmissions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.submissionId, t.userId] })],
+).enableRLS();

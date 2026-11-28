@@ -29,7 +29,7 @@ function ActivePillLinks() {
 
 function PillLinks({ pathname }: { pathname: string | null }) {
   return (
-    <ul className="hidden items-center gap-0.5 lg:flex">
+    <ul className="hidden items-center gap-0.5 xl:flex">
       {PRIMARY_NAV.map((item) => {
         const active = pathname !== null && isActive(item, pathname);
         return (
@@ -61,7 +61,7 @@ export function MobileNav() {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger asChild>
-        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation">
+        <Button variant="ghost" size="icon" className="xl:hidden" aria-label="Open navigation">
           <MenuIcon />
         </Button>
       </DialogPrimitive.Trigger>

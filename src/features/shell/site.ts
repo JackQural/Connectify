@@ -7,6 +7,7 @@ import {
   SlidersHorizontalIcon,
   UsersIcon,
   BookOpenIcon,
+  GemIcon,
 } from "lucide-react";
 
 /** The product's name lives here only ("Connectify" is a working name). */
@@ -37,6 +38,7 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: "/trending", label: "Trending", icon: FlameIcon },
   { href: "/validated", label: "Validated", icon: ShieldCheckIcon },
   { href: "/clans", label: "Clans", icon: UsersIcon },
+  { href: "/treasure-hunt", label: "Treasure Hunt", short: "Treasure", icon: GemIcon },
   { href: "/universe", label: "Problem Universe", short: "Universe", icon: OrbitIcon },
 ];
 

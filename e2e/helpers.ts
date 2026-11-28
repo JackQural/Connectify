@@ -44,3 +44,11 @@ export async function postProblem(
   await expect(page.getByRole("heading", { name: title })).toBeVisible({ timeout: 20_000 });
   return new URL(page.url()).pathname;
 }
+
+/** Signs in a test account that an admin has verified (test mode only), then lands on `path`. */
+export async function signInVerified(page: Page, name: string, path = "/profile") {
+  const response = await page.request.post("/auth/test-sign-in", { form: { name, next: path, verified: "1" }, maxRedirects: 0 });
+  await page.goto(response.headers().location ?? path); // onboarding first for a new account, like the form
+  await finishOnboardingIfAsked(page);
+  await expect(page).toHaveURL(new RegExp(`${path.replace(/[/]/g, "\/")}$`), { timeout: 20_000 });
+}

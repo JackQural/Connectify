@@ -113,6 +113,13 @@
       "when": 1795879795800,
       "tag": "0015_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795880090095,
+      "tag": "0016_treasure_hunt",
+      "breakpoints": true
     }
   ]
 }
