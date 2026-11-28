@@ -1,5 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Person } from "./clans";
+import { notify, personName, problemTitle } from "./notifications";
 import { schema, type Db } from "./db";
 import { pgCode } from "./pg-errors";
 import { COMMENT_LIMITS } from "./problem-rules";
@@ -54,6 +55,15 @@ export async function addComment(db: Db, userId: string, problemId: string, rawB
   if (!isUuid(problemId)) return { ok: false, error: "not_found" };
   try {
     const [row] = await db.insert(comments).values({ problemId, authorId: userId, body: cleaned.text }).returning();
+    const [problem] = await db.select({ authorId: schema.problems.authorId }).from(schema.problems).where(eq(schema.problems.id, problemId));
+    if (problem) {
+      await notify(db, problem.authorId, {
+        type: "problem_comment",
+        actorId: userId,
+        text: `${await personName(db, userId)} commented on “${await problemTitle(db, problemId)}”`,
+        href: `/problems/${problemId}#comments-heading`,
+      });
+    }
     return withAuthor(db, row);
   } catch (error) {
     // The Problem does not exist (or was deleted while typing): the foreign key says so.

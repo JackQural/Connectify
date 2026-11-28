@@ -2,6 +2,7 @@ import { and, asc, count, eq } from "drizzle-orm";
 import { ownerCheck } from "./clan-access";
 import { CLAN_LIMITS } from "./clan-rules";
 import { schema, type Db } from "./db";
+import { notify, personName } from "./notifications";
 import { pgCode } from "./pg-errors";
 import { isUuid, normaliseTag } from "./problems";
 import { createGeneralRoom } from "./rooms";
@@ -195,6 +196,15 @@ export async function requestToJoin(db: Db, userId: string, clanId: string): Pro
     if (pgCode(error) === "23503") return { ok: false, reason: "not_found" }; // no such Clan
     throw error;
   }
+  const [clan] = await db.select({ ownerId: clans.ownerId, slug: clans.slug, name: clans.name }).from(clans).where(eq(clans.id, clanId));
+  if (clan) {
+    await notify(db, clan.ownerId, {
+      type: "join_request",
+      actorId: userId,
+      text: `${await personName(db, userId)} asks to join ${clan.name}`,
+      href: `/clans/${clan.slug}#requests-heading`,
+    });
+  }
   return { ok: true };
 }
 
@@ -226,7 +236,12 @@ export async function approveJoin(db: Db, ownerId: string, clanId: string, userI
     .set({ status: "active" })
     .where(memberRow(clanId, userId, "pending"))
     .returning({ userId: clanMembers.userId });
-  return updated.length ? { ok: true } : { ok: false, reason: "not_found" };
+  if (updated.length === 0) return { ok: false, reason: "not_found" };
+  const [clan] = await db.select({ slug: clans.slug, name: clans.name }).from(clans).where(eq(clans.id, clanId));
+  if (clan) {
+    await notify(db, userId, { type: "join_approved", actorId: ownerId, text: `You're now a member of ${clan.name}`, href: `/clans/${clan.slug}` });
+  }
+  return { ok: true };
 }
 
 export async function rejectJoin(db: Db, ownerId: string, clanId: string, userId: string): Promise<ClanActionResult> {

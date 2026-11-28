@@ -438,3 +438,38 @@ export const solutionFiles = pgTable(
   },
   (t) => [index("solution_files_solution_idx").on(t.solutionId, t.createdAt)],
 ).enableRLS();
+
+/**
+ * In-app notifications, one row per recipient. `type` is a key from core/notifications.ts, so new
+ * features add types without changing this table, the bell or the list.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    /** One line saying what happened, written when it happened. */
+    text: text("text").notNull(),
+    /** Where clicking it goes. */
+    href: text("href").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true, precision: 3 }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("notifications_user_recent_idx").on(t.userId, t.createdAt.desc())],
+).enableRLS();
+
+/** Types a person switched off. A missing row means on. */
+export const notificationMutes = pgTable(
+  "notification_mutes",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.type] })],
+).enableRLS();

@@ -5,6 +5,7 @@ import { isUuid } from "./ids";
 import { getSettings, type Settings } from "./settings";
 import { normaliseText } from "./text";
 import { recordActivity } from "./trending";
+import { notify, notifyMany, peopleWhoFace, personName, problemTitle } from "./notifications";
 
 /**
  * Solutions, Survivors and stars.
@@ -90,6 +91,12 @@ export async function proposeSolution(db: Db, userId: string, problemId: string,
 
   const [row] = await db.insert(solutions).values({ problemId, authorId: userId, clanId, body, links }).returning({ id: solutions.id });
   await recordActivity(db, { problemId, kind: SOLUTION_ACTIVITY, actorId: userId });
+  await notifyMany(db, await peopleWhoFace(db, problemId, userId), {
+    type: "new_solution",
+    actorId: userId,
+    text: `${await personName(db, userId)} proposed a solution to “${await problemTitle(db, problemId)}”`,
+    href: `/problems/${problemId}#solution-${row.id}`,
+  });
   return { ok: true, solutionId: row.id };
 }
 
@@ -205,7 +212,15 @@ export async function starSolution(db: Db, userId: string, solutionId: string): 
     .where(and(eq(schema.contributions.problemId, s.problemId), eq(schema.contributions.userId, userId)));
   const kind: StarKind = faces ? "faced" : "normal";
   const [inserted] = await db.insert(solutionStars).values({ solutionId, userId, kind }).onConflictDoNothing().returning({ kind: solutionStars.kind });
-  if (inserted) return { ok: true, kind: inserted.kind };
+  if (inserted) {
+    await notify(db, s.authorId, {
+      type: "solution_starred",
+      actorId: userId,
+      text: `${await personName(db, userId)} starred your solution to “${await problemTitle(db, s.problemId)}”`,
+      href: `/problems/${s.problemId}#solution-${solutionId}`,
+    });
+    return { ok: true, kind: inserted.kind };
+  }
   const [existing] = await db.select({ kind: solutionStars.kind }).from(solutionStars).where(and(eq(solutionStars.solutionId, solutionId), eq(solutionStars.userId, userId)));
   return { ok: true, kind: existing.kind };
 }

@@ -6,6 +6,7 @@ import { Button } from "@/ui/button";
 import { TooltipProvider } from "@/ui/tooltip";
 import { CommandPalette } from "./command-palette";
 import { MobileNav, PillNavLinks } from "./nav";
+import { NotificationBell } from "./notification-bell";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu, UserMenuFallback } from "./user-menu";
 import { Wordmark } from "./wordmark";
@@ -37,6 +38,7 @@ export function SiteNav() {
         <PillNavLinks />
         <div className="ml-auto flex items-center gap-1 lg:ml-2">
           <CommandPalette />
+          <NotificationBell />
           <span className="hidden sm:inline-flex">
             <ThemeToggle />
           </span>

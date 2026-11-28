@@ -106,6 +106,13 @@
       "when": 1795879634584,
       "tag": "0014_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1795879795800,
+      "tag": "0015_notifications",
+      "breakpoints": true
     }
   ]
 }
