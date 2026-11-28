@@ -8,6 +8,7 @@ import { formatDate } from "@/features/problems/labels";
 import { Avatar } from "@/ui/avatar";
 import { Textarea } from "@/ui/input";
 import { addCommentAction, deleteCommentAction, editCommentAction, type CommentFormState } from "../comments-actions";
+import { ReportButton } from "@/features/moderation/report-button";
 
 const EMPTY: CommentFormState = { error: null, draft: "", attempt: 0 };
 
@@ -98,6 +99,7 @@ export function CommentItem({ comment, mine }: { comment: CommentView; mine: boo
             {comment.author.name} · {formatDate(comment.createdAt)}
             {comment.editedAt && " · edited"}
           </span>
+          {!mine && <ReportButton targetType="comment" targetId={comment.id} />}
           {mine && (
             <>
               <button

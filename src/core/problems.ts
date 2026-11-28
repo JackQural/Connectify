@@ -1,9 +1,10 @@
-import { and, desc, eq, inArray, lt, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, or, type SQL } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { FREQUENCIES, IMPACTS, LIMITS, type Frequency, type Impact } from "./problem-rules";
 import { getSettings, type Settings } from "./settings";
 import { facingCounts, validatedProblemIds } from "./validation";
 import { isUuid } from "./ids";
+import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 import { solvedProblemIds } from "./solutions";
 
 /** What the posting form sends. */
@@ -112,6 +113,7 @@ async function upsertTags(tx: Tx, names: string[]): Promise<string[]> {
 }
 
 export async function createProblem(db: Db, authorId: string, raw: ProblemInput): Promise<CreateResult> {
+  if (await isSuspended(db, authorId)) return { ok: false, errors: { form: SUSPENDED_MESSAGE } };
   const checked = validate(raw);
   if (!checked.ok) return checked;
   const input = checked.value;
@@ -149,7 +151,7 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
       .select({ problem: schema.problems, author: schema.users })
       .from(schema.problems)
       .innerJoin(schema.users, eq(schema.users.id, schema.problems.authorId))
-      .where(inArray(schema.problems.id, ids)),
+      .where(and(inArray(schema.problems.id, ids), isNull(schema.problems.hiddenAt))), // hidden Problems vanish everywhere
     db
       .select({ problemId: schema.problemTags.problemId, name: schema.tags.name })
       .from(schema.problemTags)

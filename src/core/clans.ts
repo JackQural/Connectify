@@ -4,6 +4,7 @@ import { CLAN_LIMITS } from "./clan-rules";
 import { schema, type Db } from "./db";
 import { notify, personName } from "./notifications";
 import { pgCode } from "./pg-errors";
+import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 import { isUuid, normaliseTag } from "./problems";
 import { createGeneralRoom } from "./rooms";
 
@@ -79,6 +80,7 @@ function isHttpsUrl(value: string): boolean {
 
 /** Creates a Clan with the creator as its Owner. */
 export async function createClan(db: Db, ownerId: string, raw: ClanInput): Promise<CreateClanResult> {
+  if (await isSuspended(db, ownerId)) return { ok: false, errors: { name: SUSPENDED_MESSAGE } };
   const checked = validate(raw);
   if (!checked.ok) return checked;
   const { slug, name, description, avatarUrl } = checked.value;

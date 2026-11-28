@@ -41,6 +41,8 @@ export const problems = pgTable(
     description: text("description").notNull(),
     whoExperiences: text("who_experiences").notNull(),
     workaround: text("workaround"),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
     frequency: problemFrequency("frequency").notNull(),
     impact: problemImpact("impact").notNull(),
     // Millisecond precision so feed cursors (JS Dates) match rows exactly.
@@ -199,6 +201,8 @@ export const messages = pgTable(
     authorId: uuid("author_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
@@ -256,6 +260,8 @@ export const comments = pgTable(
     authorId: uuid("author_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
     editedAt: timestamp("edited_at", { withTimezone: true, precision: 3 }),
@@ -395,6 +401,8 @@ export const solutions = pgTable(
     /** Proposed on behalf of this Clan (the author was a member then). */
     clanId: uuid("clan_id").references(() => clans.id, { onDelete: "set null" }),
     body: text("body").notNull(),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
     /** https links, at most a few. */
     links: jsonb("links").$type<string[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
@@ -493,6 +501,8 @@ export const preciousProblems = pgTable(
     rewardAmount: integer("reward_amount").notNull(),
     rewardCurrency: text("reward_currency").notNull(),
     links: jsonb("links").$type<string[]>().notNull().default([]),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
     status: huntStatus("status").notNull().default("open"),
     /** The one application the work is assigned to (status assigned, submitted or completed). */
     assignedApplicationId: uuid("assigned_application_id"),
@@ -557,4 +567,47 @@ export const huntSubmissionStars = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
   },
   (t) => [primaryKey({ columns: [t.submissionId, t.userId] })],
+).enableRLS();
+
+export const reportTarget = pgEnum("report_target", ["problem", "solution", "comment", "message", "precious", "user"]);
+export const reportSource = pgEnum("report_source", ["user", "ai"]);
+export const reportStatus = pgEnum("report_status", ["open", "resolved"]);
+
+/**
+ * The moderation queue: reports from people and flags from the AI check. Nothing is removed
+ * automatically; an admin resolves each one (hide, warn, suspend, remove verification, or dismiss).
+ */
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    targetType: reportTarget("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    /** Who reported it; null for AI flags. */
+    reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
+    source: reportSource("source").notNull().default("user"),
+    reason: text("reason").notNull(),
+    status: reportStatus("status").notNull().default("open"),
+    /** What the admin did, in words ("Hidden", "Warned the author", "Dismissed"…). */
+    resolution: text("resolution"),
+    resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true, precision: 3 }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("reports_open_idx").on(t.status, t.createdAt), index("reports_target_idx").on(t.targetType, t.targetId)],
+).enableRLS();
+
+/** Warnings an admin gave a person. */
+export const userWarnings = pgTable(
+  "user_warnings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    adminId: uuid("admin_id").references(() => users.id, { onDelete: "set null" }),
+    message: text("message").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("user_warnings_user_idx").on(t.userId)],
 ).enableRLS();

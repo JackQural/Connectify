@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { getSettings } from "./settings";
 import { completedHunts } from "./treasure-hunt";
@@ -34,7 +34,8 @@ export async function getTreasury(db: Db, owner: { userId: string } | { clanId: 
     .select({ problemId: solutions.problemId, faced, normal })
     .from(solutions)
     .leftJoin(solutionStars, eq(solutionStars.solutionId, solutions.id))
-    .where(who)
+    .innerJoin(problems, eq(problems.id, solutions.problemId))
+    .where(and(who, isNull(solutions.hiddenAt), isNull(problems.hiddenAt)))
     .groupBy(solutions.id, solutions.problemId);
 
   const starred = new Set<string>();

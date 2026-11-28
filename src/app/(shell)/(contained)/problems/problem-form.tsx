@@ -75,6 +75,11 @@ export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicat
         setDraft({ title: String(new FormData(form).get("title") ?? ""), description: String(new FormData(form).get("description") ?? "") });
       }}
     >
+      {e.form && (
+        <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+          {e.form}
+        </p>
+      )}
       <Field id="title" label="Title" hint="One line that names the problem." error={e.title}>
         <input
           id="title"

@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { isUuid } from "./ids";
 import { notify } from "./notifications";
@@ -74,7 +74,7 @@ async function person(db: Db, userId: string) {
 
 async function load(db: Db, preciousId: string) {
   if (!isUuid(preciousId)) return null;
-  const [row] = await db.select().from(pp).where(eq(pp.id, preciousId));
+  const [row] = await db.select().from(pp).where(and(eq(pp.id, preciousId), isNull(pp.hiddenAt)));
   return row ?? null;
 }
 
@@ -131,7 +131,7 @@ export async function listPrecious(db: Db, { status }: { status?: HuntStatus } =
     .from(pp)
     .innerJoin(users, eq(users.id, pp.posterId))
     .leftJoin(counts, eq(counts.preciousId, pp.id))
-    .where(status ? eq(pp.status, status) : undefined)
+    .where(and(isNull(pp.hiddenAt), status ? eq(pp.status, status) : undefined))
     .orderBy(desc(pp.createdAt));
   const order: Record<HuntStatus, number> = { open: 0, assigned: 1, submitted: 1, completed: 2 };
   return rows
@@ -380,7 +380,7 @@ export async function completedHunts(db: Db, by: { userId?: string; clanId?: str
     .select({ id: pp.id, title: pp.title, rewardAmount: pp.rewardAmount, rewardCurrency: pp.rewardCurrency, completedAt: pp.completedAt })
     .from(pp)
     .innerJoin(apps, eq(apps.id, pp.assignedApplicationId))
-    .where(and(eq(pp.status, "completed"), by.userId ? eq(apps.applicantId, by.userId) : undefined, by.clanId ? eq(apps.clanId, by.clanId) : undefined))
+    .where(and(eq(pp.status, "completed"), isNull(pp.hiddenAt), by.userId ? eq(apps.applicantId, by.userId) : undefined, by.clanId ? eq(apps.clanId, by.clanId) : undefined))
     .orderBy(desc(pp.completedAt));
   return rows;
 }

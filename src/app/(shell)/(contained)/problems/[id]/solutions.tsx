@@ -11,6 +11,7 @@ import { buttonVariants } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { NativeSelect, Textarea } from "@/ui/input";
 import { deleteSolutionAction, proposeSolutionAction, setStarAction, type SolutionFormState } from "../solutions-actions";
+import { ReportButton } from "@/features/moderation/report-button";
 
 /** Brightness levels 0–5: cool grey → yellow → amber → vermilion → violet, with a growing glow. */
 const GLOW = [
@@ -112,6 +113,7 @@ export function SolutionCard({ solution, mine, signedIn }: { solution: SolutionV
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {signedIn && <StarButton solution={solution} />}
+            {signedIn && !mine && <ReportButton targetType="solution" targetId={solution.id} onDark={solution.starred} />}
             <span className="font-mono text-[11px] opacity-70">{copy.stars(solution.stars.faced, solution.stars.normal)}</span>
             {mine && (
               <span className="ml-auto flex flex-wrap items-center gap-2">

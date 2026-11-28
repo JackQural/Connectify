@@ -10,6 +10,7 @@ import { cn } from "@/ui/cn";
 import { fieldControl } from "@/ui/input";
 import { Avatar } from "../../../avatar";
 import { newMessagesAction, postMessageAction } from "../../../rooms-actions";
+import { ReportButton } from "@/features/moderation/report-button";
 
 /** How often the browser asks for new messages. A Realtime subscription can replace this later. */
 export const POLL_MS = 2000;
@@ -101,6 +102,7 @@ export function Chat({ roomId, returnTo, initial, meId }: Props) {
               <div className={cn("max-w-[78%] space-y-1", isMe && "text-right")}>
                 <p className="font-mono text-[10px] text-muted-foreground">
                   {m.author.name} · {timeFormat.format(new Date(m.createdAt))}
+                  {!isMe && <ReportButton targetType="message" targetId={m.id} className="ml-1 px-1 py-0 text-[10px]" />}
                 </p>
                 <p
                   className={cn(

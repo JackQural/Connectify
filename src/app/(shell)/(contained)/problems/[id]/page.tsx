@@ -31,6 +31,7 @@ import { ContributionForm } from "./contribution-form";
 import { OpenRoomForm } from "./open-room-form";
 import { SolutionCard, SolutionForm } from "./solutions";
 import { FILE_ERRORS } from "@/core/file-rules";
+import { ReportButton } from "@/features/moderation/report-button";
 
 /** One bar of the "on the way to Validated" meter in the hero. */
 function Meter({ label, value, goal, tone }: { label: string; value: number; goal: number; tone: string }) {
@@ -141,6 +142,11 @@ async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]
         <div className="grid min-w-0 gap-8">
           <Panel as="div">
             <p className="text-xl leading-relaxed break-words whitespace-pre-line sm:text-[1.35rem]">{problem.description}</p>
+            {user && !isAuthor && (
+              <div className="mt-4 flex justify-end">
+                <ReportButton targetType="problem" targetId={problem.id} />
+              </div>
+            )}
           </Panel>
 
           <dl className="grid gap-5 sm:grid-cols-2">

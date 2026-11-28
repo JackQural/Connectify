@@ -120,6 +120,13 @@
       "when": 1795880090095,
       "tag": "0016_treasure_hunt",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1795880880163,
+      "tag": "0017_moderation",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BadgeCheckIcon, SearchIcon, SlidersHorizontalIcon } from "lucide-react";
+import { BadgeCheckIcon, FlagIcon, SearchIcon, SlidersHorizontalIcon } from "lucide-react";
 import { findPeople } from "@/core/admin";
 import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
 import { PageHero } from "@/features/page/page-hero";
@@ -10,6 +10,7 @@ import { getDb } from "@/server/db";
 import { buttonVariants } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { VerifyToggle } from "./admin-controls";
+import { unsuspendAction } from "./actions";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
@@ -47,6 +48,11 @@ async function People({ searchParams }: { searchParams: PageProps<"/admin">["sea
                 {p.suspended ? " · suspended" : ""}
               </span>
             </span>
+            {p.suspended && (
+              <form action={unsuspendAction.bind(null, p.id)}>
+                <button className={buttonVariants({ variant: "outline", size: "sm" })}>Lift suspension</button>
+              </form>
+            )}
             <VerifyToggle userId={p.id} verified={p.verified} />
           </li>
         ))}
@@ -63,11 +69,16 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
         size="md"
         eyebrow="Admin"
         headline={{ plain: "keep it", accent: "honest.", label: "Admin" }}
-        description="Verification, the rules the app runs on, and (soon in this list) the moderation queue."
+        description="The moderation queue, account verification, and the rules the app runs on."
         actions={
-          <Link href="/admin/settings" className={buttonVariants({ variant: "signal" })}>
-            <SlidersHorizontalIcon aria-hidden="true" /> Settings
-          </Link>
+          <>
+            <Link href="/admin/reports" className={buttonVariants({ variant: "signal" })}>
+              <FlagIcon aria-hidden="true" /> Moderation queue
+            </Link>
+            <Link href="/admin/settings" className={buttonVariants({ variant: "outline" }) + " border-white/20 bg-white/5 text-white hover:bg-white/15"}>
+              <SlidersHorizontalIcon aria-hidden="true" /> Settings
+            </Link>
+          </>
         }
       />
       <PageBody narrow>

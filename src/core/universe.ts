@@ -1,4 +1,4 @@
-import { desc, eq, inArray, isNotNull, and } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { schema, type Db } from "./db";
 
 /**
@@ -38,6 +38,7 @@ export async function getUniverseGraph(db: Db, options: { limit?: number } = {})
     .select({ id: problems.id, title: problems.title, authorId: problems.authorId, authorName: users.name })
     .from(problems)
     .innerJoin(users, eq(users.id, problems.authorId))
+    .where(isNull(problems.hiddenAt))
     .orderBy(desc(problems.createdAt), desc(problems.id))
     .limit(options.limit ?? UNIVERSE_DEFAULT_LIMIT);
   if (problemRows.length === 0) return { nodes: [], links: [] };

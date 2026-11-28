@@ -18,6 +18,7 @@ import { cn } from "@/ui/cn";
 import { acceptAction, reopenAction } from "../actions";
 import { ApplyForm, AssignForm, SendBackForm, SubmissionStar, SubmitWorkForm } from "../hunt-forms";
 import { formatReward } from "../reward";
+import { ReportButton } from "@/features/moderation/report-button";
 
 function Applicant({ a }: { a: ApplicationView }) {
   return (
@@ -98,6 +99,11 @@ async function Hunt({ params }: { params: PageProps<"/treasure-hunt/[id]">["para
         <div className="grid min-w-0 gap-8">
           <Panel as="div">
             <p className="text-lg leading-relaxed break-words whitespace-pre-line">{hunt.description}</p>
+            {user && !isPoster && (
+              <div className="mt-4 flex justify-end">
+                <ReportButton targetType="precious" targetId={hunt.id} />
+              </div>
+            )}
             {hunt.links.length > 0 && (
               <ul className="mt-5 flex flex-wrap gap-2">
                 {hunt.links.map((l) => (

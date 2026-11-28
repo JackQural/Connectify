@@ -21,6 +21,7 @@ import { FollowButton } from "../follow-button";
 import { VerifiedLabel } from "@/features/people/verified";
 import { TreasuryPanel } from "@/features/people/treasury-panel";
 import { getTreasury } from "@/core/treasury";
+import { ReportButton } from "@/features/moderation/report-button";
 
 async function PersonPage({ params }: { params: PageProps<"/people/[id]">["params"] }) {
   const viewer = await getSignedInUser(); // also marks this as per-request
@@ -58,12 +59,15 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
               {pages.profile.eyebrow}
             </Link>
           ) : viewer ? (
+            <>
+            <ReportButton targetType="user" targetId={person.id} onDark />
             <FollowButton
               onDark
               following={following}
               toggle={setFollowUserAction.bind(null, person.id, here)}
               labels={copy}
             />
+            </>
           ) : (
             <Link href={signInUrl(here)} className={buttonVariants({ variant: "signal", size: "lg" })}>
               {copy.signInToFollow}

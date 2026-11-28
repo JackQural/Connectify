@@ -1,9 +1,10 @@
-import { and, asc, count, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { checkFile, type FileMeta } from "./files";
 import { isUuid } from "./ids";
 import { getSettings, type Settings } from "./settings";
 import { normaliseText } from "./text";
+import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 import { recordActivity } from "./trending";
 import { notify, notifyMany, peopleWhoFace, personName, problemTitle } from "./notifications";
 
@@ -74,6 +75,7 @@ async function activeMember(db: Db, userId: string, clanId: string) {
 
 /** Propose a Solution, optionally on behalf of a Clan the author belongs to. */
 export async function proposeSolution(db: Db, userId: string, problemId: string, input: SolutionInput): Promise<ProposeResult> {
+  if (await isSuspended(db, userId)) return { ok: false, errors: { body: SUSPENDED_MESSAGE } };
   const errors: Record<string, string> = {};
   const body = normaliseText(input.body);
   if (body.length < SOLUTION_LIMITS.body.min) errors.body = `Describe the solution in at least ${SOLUTION_LIMITS.body.min} characters.`;
@@ -140,7 +142,7 @@ export async function solvedProblemIds(db: Db, problemIds: string[], settings: S
     .select({ problemId: solutions.problemId })
     .from(solutions)
     .innerJoin(solutionStars, eq(solutionStars.solutionId, solutions.id))
-    .where(inArray(solutions.problemId, problemIds))
+    .where(and(inArray(solutions.problemId, problemIds), isNull(solutions.hiddenAt)))
     .groupBy(solutions.id, solutions.problemId)
     .having(sql`${faced} >= ${settings.starred_min_faced} and ${normal} >= ${settings.starred_min_normal}`);
   return new Set(rows.map((r) => r.problemId));
@@ -156,7 +158,7 @@ export async function listSolutions(db: Db, problemId: string, viewerId: string 
     .from(solutions)
     .innerJoin(u, eq(u.id, solutions.authorId))
     .leftJoin(c, eq(c.id, solutions.clanId))
-    .where(eq(solutions.problemId, problemId))
+    .where(and(eq(solutions.problemId, problemId), isNull(solutions.hiddenAt)))
     .orderBy(asc(solutions.createdAt), asc(solutions.id));
   const ids = rows.map((r) => r.s.id);
   const clanIds = [...new Set(rows.map((r) => r.s.clanId).filter((x): x is string => Boolean(x)))];
