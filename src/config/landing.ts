@@ -11,7 +11,6 @@ export type Tone = "brand" | "glow" | "ink";
 
 export const landing = {
   hero: {
-    live: "The problem universe is live",
     headline: { plain: "real problems,", accent: "solved", circled: "together." },
     label: "Real problems, solved together.",
     sub: "Post what gets in your way. Find everyone who faces it too. Team up and fix it for good.",

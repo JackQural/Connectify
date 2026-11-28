@@ -37,17 +37,6 @@ export function Hero({ graph }: { graph: UniverseGraph }) {
       <SmileySticker className="pop-in absolute bottom-[24%] left-[7%] hidden size-16 -rotate-12 md:block" />
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pt-20 text-center">
-        <p
-          className="fade-up mb-8 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase backdrop-blur"
-          style={cssVars({ "--fade-delay": "200ms" })}
-        >
-          <span className="relative flex size-2">
-            <span className="absolute inset-0 animate-ping rounded-full bg-brand opacity-70" />
-            <span className="relative size-2 rounded-full bg-brand" />
-          </span>
-          {hero.live}
-        </p>
-
         <h1 className="display text-[clamp(3.4rem,10.5vw,10.5rem)] lowercase" aria-label={hero.label}>
           <SplitText text={hero.headline.plain} />
           <br />
