@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ActivityIcon, ArrowUpRightIcon, RepeatIcon, UsersIcon, ZapIcon } from "lucide-react";
+import { ActivityIcon, ArrowUpRightIcon, RepeatIcon, StarIcon, UsersIcon, ZapIcon } from "lucide-react";
 import type { Impact } from "@/core/problem-rules";
 import type { ProblemStatus, ProblemView } from "@/core/problems";
 import { Avatar } from "@/ui/avatar";
@@ -83,8 +83,8 @@ export function StatusBadge({ status, className }: { status: ProblemStatus; clas
     );
   }
   return (
-    <Badge variant="info" className={className}>
-      <ActivityIcon aria-hidden="true" />
+    <Badge variant={status === "solved" ? "success" : "info"} className={className}>
+      {status === "solved" ? <StarIcon aria-hidden="true" /> : <ActivityIcon aria-hidden="true" />}
       {STATUS_LABELS[status]}
     </Badge>
   );

@@ -13,6 +13,7 @@ import { getProblem } from "@/core/problems";
 import { clansWorkingOn } from "@/core/rooms";
 import { getSettings } from "@/core/settings";
 import { relatedProblems } from "@/core/similarity";
+import { listSolutions, listSurvivors } from "@/core/solutions";
 import { Panel, PageBody, SectionHeading, Eyebrow } from "@/features/page/page-body";
 import { heroChip, PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
 import { facingText, formatDate } from "@/features/problems/labels";
@@ -28,6 +29,8 @@ import { AttachmentList } from "./attachment-list";
 import { CommentForm, CommentItem } from "./comments";
 import { ContributionForm } from "./contribution-form";
 import { OpenRoomForm } from "./open-room-form";
+import { SolutionCard, SolutionForm } from "./solutions";
+import { FILE_ERRORS } from "@/core/file-rules";
 
 /** One bar of the "on the way to Validated" meter in the hero. */
 function Meter({ label, value, goal, tone }: { label: string; value: number; goal: number; tone: string }) {
@@ -48,11 +51,12 @@ function Meter({ label, value, goal, tone }: { label: string; value: number; goa
   );
 }
 
-async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["params"] }) {
+async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]">) {
   const user = await getSignedInUser(); // also marks this as per-request
   const { id } = await params;
   const db = await getDb();
-  const [problem, contributions, working, myClans, comments, attachments, settings, related] = await Promise.all([
+  const query = await searchParams;
+  const [problem, contributions, working, myClans, comments, attachments, settings, related, solutions, survivors] = await Promise.all([
     getProblem(db, id),
     getContributionSummary(db, id, user?.id ?? null),
     clansWorkingOn(db, id),
@@ -61,6 +65,8 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
     listAttachments(db, id),
     getSettings(db),
     relatedProblems(db, id),
+    listSolutions(db, id, user?.id ?? null),
+    listSurvivors(db, id),
   ]);
   if (!problem) notFound();
   const copy = pages.problem;
@@ -72,6 +78,10 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
   const alreadyWorking = new Set(working.map((w) => w.id));
   const canOpenWith = myClans.filter((c) => c.role === "owner" && !alreadyWorking.has(c.id));
   const myClanIds = new Set(myClans.map((c) => c.id));
+  // Coming from a Room's "Propose a solution": pre-pick that Clan if the viewer is in it.
+  const clanParam = typeof query.clan === "string" && myClanIds.has(query.clan) ? query.clan : null;
+  const fileError = typeof query.solutionFileError === "string" ? query.solutionFileError : null;
+  const fileErrorText = fileError ? (FILE_ERRORS[fileError as keyof typeof FILE_ERRORS] ?? (fileError === "limit" ? "A solution can have at most 5 files." : null)) : null;
 
   return (
     <article>
@@ -211,6 +221,35 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
             )}
           </Panel>
 
+          <Panel aria-labelledby="solutions-heading">
+            <SectionHeading id="solutions-heading">{copy.solutionsTitle(solutions.length)}</SectionHeading>
+            {fileErrorText && (
+              <p role="alert" className="mt-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+                {fileErrorText}
+              </p>
+            )}
+            {solutions.length === 0 ? (
+              <p className="mt-4 text-[15px] text-muted-foreground">{copy.solutionsEmpty}</p>
+            ) : (
+              <ul aria-label="Solutions" className="mt-6 grid gap-3">
+                {solutions.map((s) => (
+                  <SolutionCard key={s.id} solution={s} mine={s.author.id === user?.id} signedIn={Boolean(user)} />
+                ))}
+              </ul>
+            )}
+            <div className="mt-6">
+              {!user ? (
+                <Link href={signInUrl(here)} className="font-medium underline decoration-brand/50 underline-offset-4 hover:decoration-brand">
+                  {copy.signInToPropose}
+                </Link>
+              ) : needsOnboarding ? (
+                <FinishSetupLink here={here} />
+              ) : (
+                <SolutionForm problemId={problem.id} clans={myClans.map((c) => ({ id: c.id, name: c.name }))} defaultClanId={clanParam} />
+              )}
+            </div>
+          </Panel>
+
           <Panel aria-labelledby="comments-heading">
             <SectionHeading id="comments-heading">
               {comments.length === 1 ? "1 comment" : `${comments.length} comments`}
@@ -284,6 +323,33 @@ async function ProblemDetail({ params }: { params: PageProps<"/problems/[id]">["
             )}
           </Panel>
 
+          <Panel as="aside" aria-labelledby="survivors-heading">
+            <SectionHeading id="survivors-heading" className="text-xl">
+              {copy.survivorsTitle}
+            </SectionHeading>
+            {survivors.length === 0 ? (
+              <p className="mt-4 text-[15px] text-muted-foreground">{copy.survivorsEmpty}</p>
+            ) : (
+              <ul aria-label="Survivors" className="mt-5 grid gap-2">
+                {survivors.map((sv) => (
+                  <li key={`${sv.kind}:${sv.id}`} className="flex items-center justify-between gap-3 rounded-2xl bg-muted/60 px-4 py-3">
+                    <Link href={sv.href} className="min-w-0 truncate font-display font-extrabold tracking-tight hover:text-brand">
+                      {sv.name}
+                    </Link>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-2.5 py-0.5 font-mono text-[10px] tracking-wider uppercase",
+                        sv.starred ? "bg-signal text-signal-foreground" : "bg-card text-muted-foreground",
+                      )}
+                    >
+                      {sv.starred ? copy.starredSurvivor : copy.survivorSolutions(sv.solutions)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
           <Panel as="aside" aria-labelledby="related-heading">
             <SectionHeading id="related-heading" className="text-xl">
               {copy.relatedTitle}
@@ -349,10 +415,10 @@ export async function generateMetadata({ params }: PageProps<"/problems/[id]">):
   };
 }
 
-export default function ProblemPage({ params }: PageProps<"/problems/[id]">) {
+export default function ProblemPage(props: PageProps<"/problems/[id]">) {
   return (
     <Suspense fallback={<PageHeroSkeleton />}>
-      <ProblemDetail params={params} />
+      <ProblemDetail {...props} />
     </Suspense>
   );
 }

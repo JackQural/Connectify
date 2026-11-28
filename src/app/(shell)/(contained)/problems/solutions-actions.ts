@@ -1,0 +1,44 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
+import { deleteSolution, proposeSolution, starSolution, unstarSolution } from "@/core/solutions";
+import { requireUser } from "@/server/auth";
+import { getDb } from "@/server/db";
+import { getStorage } from "@/server/storage";
+
+/** What the Solution form shows after a submit. */
+export type SolutionFormState = { errors: Record<string, string>; values: { body: string; links: string; clanId: string }; attempt: number };
+
+export async function proposeSolutionAction(problemId: string, prev: SolutionFormState, formData: FormData): Promise<SolutionFormState> {
+  const user = await requireUser(`/problems/${problemId}`);
+  const values = { body: String(formData.get("body") ?? ""), links: String(formData.get("links") ?? ""), clanId: String(formData.get("clanId") ?? "") };
+  const result = await proposeSolution(await getDb(), user.id, problemId, {
+    body: values.body,
+    links: values.links.split(/\s+/).filter(Boolean),
+    clanId: values.clanId || null,
+  });
+  if (!result.ok && "reason" in result) redirect("/");
+  if (!result.ok) return { errors: result.errors, values, attempt: prev.attempt + 1 };
+  refresh();
+  return { errors: {}, values: { body: "", links: "", clanId: values.clanId }, attempt: prev.attempt + 1 };
+}
+
+/** Star or unstar; refusals (own Solution, own Clan) simply leave things as they are. */
+export async function setStarAction(solutionId: string, problemId: string, star: boolean): Promise<void> {
+  const user = await requireUser(`/problems/${problemId}`);
+  const db = await getDb();
+  if (star) await starSolution(db, user.id, solutionId);
+  else await unstarSolution(db, user.id, solutionId);
+  refresh();
+}
+
+export async function deleteSolutionAction(solutionId: string, problemId: string): Promise<void> {
+  const user = await requireUser(`/problems/${problemId}`);
+  const result = await deleteSolution(await getDb(), user.id, solutionId);
+  if (result.ok) {
+    const storage = getStorage();
+    await Promise.all(result.storageKeys.map((k) => storage.remove(k).catch((e) => console.error("Could not delete stored bytes", k, e))));
+  }
+  refresh();
+}

@@ -18,6 +18,7 @@ export const IMPACT_LABELS: Record<Impact, string> = {
 export const STATUS_LABELS: Record<ProblemStatus, string> = {
   open: "Open",
   being_solved: "Being solved",
+  solved: "Solved",
 };
 
 /** "1 person", "10 people". */

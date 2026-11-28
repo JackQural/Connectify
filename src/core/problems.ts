@@ -3,6 +3,8 @@ import { schema, type Db } from "./db";
 import { FREQUENCIES, IMPACTS, LIMITS, type Frequency, type Impact } from "./problem-rules";
 import { getSettings, type Settings } from "./settings";
 import { facingCounts, validatedProblemIds } from "./validation";
+import { isUuid } from "./ids";
+import { solvedProblemIds } from "./solutions";
 
 /** What the posting form sends. */
 export type ProblemInput = {
@@ -29,13 +31,13 @@ export type ProblemView = {
   facingCount: number;
   /** Worked out from Contributions and the current thresholds; never stored. */
   validated: boolean;
-  /** Derived: being_solved once any Clan has opened a Room for it. */
+  /** Derived: solved once a Solution reaches Starred Survivor, else being_solved once a Clan opened a Room for it. */
   status: ProblemStatus;
   createdAt: Date;
   updatedAt: Date;
 };
 
-export type ProblemStatus = "open" | "being_solved";
+export type ProblemStatus = "open" | "being_solved" | "solved";
 
 export type CreateResult = { ok: true; problem: ProblemView } | { ok: false; errors: Record<string, string> };
 
@@ -142,7 +144,7 @@ export async function createProblem(db: Db, authorId: string, raw: ProblemInput)
 export async function loadProblemViews(db: Db, ids: string[], settings?: Settings): Promise<ProblemView[]> {
   if (ids.length === 0) return [];
   const thresholds = settings ?? (await getSettings(db));
-  const [rows, tagRows, counts, roomRows] = await Promise.all([
+  const [rows, tagRows, counts, roomRows, solved] = await Promise.all([
     db
       .select({ problem: schema.problems, author: schema.users })
       .from(schema.problems)
@@ -158,6 +160,7 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
       .selectDistinct({ problemId: schema.rooms.problemId })
       .from(schema.rooms)
       .where(inArray(schema.rooms.problemId, ids)),
+    solvedProblemIds(db, ids, thresholds),
   ]);
   const beingSolved = new Set(roomRows.map((r) => r.problemId));
 
@@ -187,7 +190,7 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
         author: { id: author.id, name: author.name, avatarUrl: author.avatarUrl },
         facingCount: facing.people,
         validated: facing.validated,
-        status: beingSolved.has(id) ? "being_solved" : "open",
+        status: solved.has(id) ? "solved" : beingSolved.has(id) ? "being_solved" : "open",
         createdAt: problem.createdAt,
         updatedAt: problem.updatedAt,
       },
@@ -195,10 +198,7 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
   });
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Ids come from URLs; anything that is not a UUID can never match a row. */
-export const isUuid = (id: string) => UUID.test(id);
+export { isUuid };
 
 export async function getProblem(db: Db, id: string): Promise<ProblemView | null> {
   if (!isUuid(id)) return null;

@@ -11,6 +11,11 @@ export const SETTING_DEFAULTS = {
   validated_min_written: 3,
   trending_weight_contribution: 1,
   trending_weight_room_opened: 2,
+  trending_weight_solution: 2,
+  /** A Solution's author becomes a Starred Survivor with this many stars from people who face the Problem… */
+  starred_min_faced: 3,
+  /** …and this many from everyone else. */
+  starred_min_normal: 15,
   /** Related Problems and duplicate warnings show matches at or above this similarity, in percent. */
   related_min_score: 18,
 } as const;

@@ -4,6 +4,7 @@ import type { EmbeddingProvider } from "../embeddings";
 import { contribute } from "../contributions";
 import { recordActivity } from "../trending";
 import { createProblem } from "../problems";
+import { proposeSolution, starSolution } from "../solutions";
 import { embedMissing } from "../similarity";
 import { ensureUser } from "../users";
 import { SAMPLE_PEOPLE, SAMPLE_PROBLEMS } from "./problems";
@@ -16,6 +17,12 @@ import { SAMPLE_PEOPLE, SAMPLE_PROBLEMS } from "./problems";
  * they made (Problems, Contributions, …) through the database's cascades.
  */
 export const SAMPLE_AUTH_PREFIX = "sample|";
+
+const FIXES = [
+  "We collected 120 signatures and met the ward officer with photos. The issue was fixed within two weeks; the letter template is linked.",
+  "A WhatsApp group of affected families now shares updates every morning, so nobody waits without news. Steps to set it up are below.",
+  "We found the right helpline number and a reference format that gets a reply in 48 hours. It worked three times in a row.",
+];
 
 const STORIES = [
   "Same here. It happened to me twice this month.",
@@ -65,6 +72,14 @@ export async function loadSampleData(db: Db, provider: EmbeddingProvider): Promi
       const experience = popular ? (k < 4 ? STORIES[k] : null) : rand(i * 31 + k) < 0.3 ? STORIES[(i + k) % STORIES.length] : null;
       const result = await contribute(db, person.id, created.problem.id, { experience });
       if (result.ok) contributions++;
+    }
+    // Popular Problems also get a proposed Solution with a few stars, so the demo shows Survivors.
+    if (popular) {
+      const solver = others[(i + 5) % others.length];
+      const proposed = await proposeSolution(db, solver.id, created.problem.id, { body: FIXES[i % FIXES.length] });
+      if (proposed.ok) {
+        for (const fan of others.filter((p) => p.id !== solver.id).slice(0, 3 + (i % 7))) await starSolution(db, fan.id, proposed.solutionId);
+      }
     }
     // Spread a little activity over the past week, so Trending has something to rank.
     if (rand(i * 7) < 0.4) {

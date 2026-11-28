@@ -369,3 +369,64 @@ export const tagFollows = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.tagId] }), index("tag_follows_tag_idx").on(t.tagId)],
 ).enableRLS();
+
+/**
+ * A finished fix someone proposes for a Problem. Proposing makes the author (or the Clan, when
+ * proposed on its behalf) a Survivor of that Problem. A Solved Problem still takes new Solutions.
+ */
+export const solutions = pgTable(
+  "solutions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Proposed on behalf of this Clan (the author was a member then). */
+    clanId: uuid("clan_id").references(() => clans.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    /** https links, at most a few. */
+    links: jsonb("links").$type<string[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("solutions_problem_idx").on(t.problemId, t.createdAt), index("solutions_author_idx").on(t.authorId), index("solutions_clan_idx").on(t.clanId)],
+).enableRLS();
+
+/** "faced": the starrer faces the Problem (had a Contribution when starring); "normal": everyone else. */
+export const starKind = pgEnum("star_kind", ["faced", "normal"]);
+
+/** One star per person per Solution. Its kind is fixed when given. */
+export const solutionStars = pgTable(
+  "solution_stars",
+  {
+    solutionId: uuid("solution_id")
+      .notNull()
+      .references(() => solutions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: starKind("kind").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.solutionId, t.userId] }), index("solution_stars_user_idx").on(t.userId)],
+).enableRLS();
+
+/** Files attached to a Solution by its author. Bytes in storage under `storage_key`. */
+export const solutionFiles = pgTable(
+  "solution_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    solutionId: uuid("solution_id")
+      .notNull()
+      .references(() => solutions.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    storageKey: text("storage_key").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("solution_files_solution_idx").on(t.solutionId, t.createdAt)],
+).enableRLS();

@@ -51,12 +51,17 @@ export function RoomHeader({ room, base, current }: { room: RoomPage; base: stri
       title={room.name}
       actions={
         room.kind === "problem" && room.problemId ? (
-          <Link
-            href={`/problems/${room.problemId}`}
-            className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}
-          >
-            {copy.openProblem} <ArrowUpRightIcon aria-hidden="true" />
-          </Link>
+          <>
+            <Link href={`/problems/${room.problemId}?clan=${room.clan.id}#propose`} className={buttonVariants({ variant: "signal" })}>
+              {copy.proposeSolution}
+            </Link>
+            <Link
+              href={`/problems/${room.problemId}`}
+              className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}
+            >
+              {copy.openProblem} <ArrowUpRightIcon aria-hidden="true" />
+            </Link>
+          </>
         ) : undefined
       }
     >
