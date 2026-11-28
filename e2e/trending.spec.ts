@@ -3,6 +3,7 @@ import { postProblem, signInTo } from "./helpers";
 
 // Ordering rules (recency, 7-day cut-off, weights) are covered in src/core/trending.test.ts.
 test("the Trending tab ranks the Problem more people faced first", async ({ page }, testInfo) => {
+  test.slow(); // four sign-ins and three posts
   // Unique per project and per repeat (--repeat-each), since all runs share one database.
   const run = testInfo.project.name + (testInfo.repeatEachIndex ? ` #${testInfo.repeatEachIndex}` : "");
   const quiet = `Quiet problem (${run})`;

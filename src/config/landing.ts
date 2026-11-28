@@ -10,13 +10,6 @@
 export type Tone = "brand" | "glow" | "ink";
 
 export const landing = {
-  nav: [
-    { href: "#latest", label: "Problems" },
-    { href: "/trending", label: "Trending" },
-    { href: "/clans", label: "Clans" },
-    { href: "/universe", label: "Universe" },
-  ],
-
   hero: {
     live: "The problem universe is live",
     headline: { plain: "real problems,", accent: "solved", circled: "together." },

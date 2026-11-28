@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { ArrowRightIcon, ChevronDownIcon, ClockIcon, FlameIcon, InboxIcon, OrbitIcon, ShieldCheckIcon, UsersIcon } from "lucide-react";
+import { pages } from "@/config/pages";
 import type { FeedPage } from "@/core/problems";
+import { Reveal } from "@/features/landing/reveal";
+import { Panel } from "@/features/page/page-body";
 import { Button } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/layout";
@@ -14,10 +17,17 @@ const TABS = [
 
 export type FeedTab = (typeof TABS)[number]["id"];
 
-/** Segmented control switching between the three public feeds. */
-export function FeedTabs({ current, className }: { current: FeedTab; className?: string }) {
+/** Segmented control switching between the three public feeds. `tone="dark"` sits on a hero. */
+export function FeedTabs({ current, className, tone = "light" }: { current: FeedTab; className?: string; tone?: "light" | "dark" }) {
   return (
-    <nav aria-label="Feed" className={cn("inline-flex items-center gap-1 rounded-lg bg-muted p-1", className)}>
+    <nav
+      aria-label="Feed"
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full p-1",
+        tone === "light" ? "bg-muted" : "border border-white/15 bg-white/10 backdrop-blur",
+        className,
+      )}
+    >
       {TABS.map((tab) => {
         const Icon = tab.icon;
         const active = tab.id === current;
@@ -27,11 +37,13 @@ export function FeedTabs({ current, className }: { current: FeedTab; className?:
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors",
-              active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+              "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors",
+              tone === "light" &&
+                (active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"),
+              tone === "dark" && (active ? "bg-[#f4efe9] text-[#121110]" : "text-[#f4efe9]/75 hover:text-white"),
             )}
           >
-            <Icon className={cn("size-4", active && "text-primary")} aria-hidden="true" />
+            <Icon className={cn("size-4", active && "text-brand")} aria-hidden="true" />
             {tab.label}
           </Link>
         );
@@ -40,7 +52,7 @@ export function FeedTabs({ current, className }: { current: FeedTab; className?:
   );
 }
 
-/** Title row shared by the three feeds: heading + description on the left, tabs on the right. */
+/** Title row for the feed section on the home page: heading + description, tabs on the right. */
 export function FeedHeader({
   title,
   description,
@@ -55,10 +67,10 @@ export function FeedHeader({
 }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
-    <header className="flex flex-col gap-4 border-b pb-6 md:flex-row md:items-end md:justify-between">
-      <div className="grid gap-2">
-        <Heading className="display text-[clamp(2.5rem,5vw,3.75rem)] lowercase">{title}</Heading>
-        <p className="max-w-xl text-[15px] text-muted-foreground text-pretty">{description}</p>
+    <header className="flex flex-col gap-5 border-b border-foreground/15 pb-8 md:flex-row md:items-end md:justify-between">
+      <div className="grid gap-3">
+        <Heading className="display text-[clamp(2.8rem,6vw,5rem)] lowercase">{title}</Heading>
+        <p className="max-w-xl text-[17px] text-muted-foreground text-pretty">{description}</p>
       </div>
       <FeedTabs current={current} className="self-start md:self-auto" />
     </header>
@@ -68,38 +80,41 @@ export function FeedHeader({
 /** Two-column feed body: the list, and a rail that explains how the community works. */
 export function FeedLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="min-w-0">{children}</div>
       <FeedRail />
     </div>
   );
 }
 
-/** One page of a feed, with a link to the next (older) page. */
-export function FeedList({ page, basePath, empty }: { page: FeedPage; basePath: string; empty: string }) {
+/** One page of a feed, with a link to the next (older) page. `ranked` numbers the cards (Trending). */
+export function FeedList({ page, basePath, empty, ranked }: { page: FeedPage; basePath: string; empty: string; ranked?: boolean }) {
+  const copy = pages.feedRail;
   if (page.problems.length === 0) {
     return (
       <EmptyState
         icon={<InboxIcon />}
         title={empty}
-        description="Problems shared here are public, so anyone can find them and say they face them too."
+        description={copy.emptyBody}
         action={
-          <Button asChild variant="outline" size="sm">
-            <Link href="/problems/new">Post the first problem</Link>
+          <Button asChild variant="brand">
+            <Link href="/problems/new">{copy.emptyAction}</Link>
           </Button>
         }
       />
     );
   }
   return (
-    <div className="grid gap-4">
-      {page.problems.map((p) => (
-        <ProblemCard key={p.id} problem={p} />
+    <div className="grid gap-5">
+      {page.problems.map((p, i) => (
+        <Reveal key={p.id} delay={Math.min(i, 4) * 60}>
+          <ProblemCard problem={p} rank={ranked ? i + 1 : undefined} />
+        </Reveal>
       ))}
       {page.nextCursor && (
-        <Button asChild variant="outline" className="mt-2 w-full">
+        <Button asChild variant="outline" size="lg" className="mt-2 w-full">
           <Link href={`${basePath}?cursor=${page.nextCursor}`}>
-            Older problems <ChevronDownIcon />
+            {copy.older} <ChevronDownIcon />
           </Link>
         </Button>
       )}
@@ -109,7 +124,7 @@ export function FeedList({ page, basePath, empty }: { page: FeedPage; basePath: 
 
 export function FeedSkeleton() {
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-5">
       {[0, 1, 2].map((n) => (
         <ProblemCardSkeleton key={n} />
       ))}
@@ -117,48 +132,57 @@ export function FeedSkeleton() {
   );
 }
 
-function FeedRail() {
-  return (
-    <aside className="grid gap-4 lg:sticky lg:top-20">
-      <section className="rounded-xl border bg-card p-5">
-        <h2 className="text-sm font-semibold">How it works</h2>
-        <ol className="mt-3 grid gap-3 text-sm text-muted-foreground">
-          {[
-            { icon: InboxIcon, text: "Someone posts a problem they face." },
-            { icon: UsersIcon, text: "Others click “I face this too” and share their story." },
-            { icon: ShieldCheckIcon, text: "Enough people and stories make it Validated." },
-          ].map(({ icon: Icon, text }, i) => (
-            <li key={i} className="flex gap-3">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                <Icon className="size-3.5" aria-hidden="true" />
-              </span>
-              <span className="pt-0.5">{text}</span>
-            </li>
-          ))}
-        </ol>
-        <Link href="/methodology" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
-          Read the rules <ArrowRightIcon className="size-3.5" />
-        </Link>
-      </section>
+const HOW_ICONS = [InboxIcon, UsersIcon, ShieldCheckIcon];
 
-      <section className="overflow-hidden rounded-xl border bg-gradient-to-br from-accent to-card p-5">
-        <h2 className="text-sm font-semibold">Solve it together</h2>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Form a Clan to open private Rooms with chat, files and a task board for each problem.
-        </p>
-        <div className="mt-4 grid gap-2">
-          <Button asChild size="sm">
-            <Link href="/clans">
-              <UsersIcon /> Browse Clans
-            </Link>
-          </Button>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/universe">
-              <OrbitIcon /> Explore the Universe
-            </Link>
-          </Button>
+function FeedRail() {
+  const copy = pages.feedRail;
+  return (
+    <aside className="grid gap-5 lg:sticky lg:top-24">
+      <Panel className="p-6 sm:p-7">
+        <h2 className="font-display text-xl font-black tracking-tight">{copy.howTitle}</h2>
+        <ol className="mt-5 grid gap-4 text-[15px] text-muted-foreground">
+          {copy.how.map((text, i) => {
+            const Icon = HOW_ICONS[i % HOW_ICONS.length];
+            return (
+              <li key={text} className="flex gap-3">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <span className="pt-1">{text}</span>
+              </li>
+            );
+          })}
+        </ol>
+        <Link
+          href="/methodology"
+          className="mt-5 inline-flex items-center gap-1.5 font-medium underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+        >
+          {copy.rulesLink} <ArrowRightIcon className="size-4" />
+        </Link>
+      </Panel>
+
+      <Panel tone="night" className="relative overflow-hidden p-6 sm:p-7">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_100%_0%,rgba(124,92,255,0.45),transparent_70%)]"
+        />
+        <div className="relative">
+          <h2 className="font-display text-2xl font-black tracking-tight lowercase">{copy.solveTitle}</h2>
+          <p className="mt-2 text-[15px] text-[#f4efe9]/75">{copy.solveBody}</p>
+          <div className="mt-5 grid gap-2">
+            <Button asChild variant="signal">
+              <Link href="/clans">
+                <UsersIcon /> {copy.clansLink}
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/15">
+              <Link href="/universe">
+                <OrbitIcon /> {copy.universeLink}
+              </Link>
+            </Button>
+          </div>
         </div>
-      </section>
+      </Panel>
     </aside>
   );
 }

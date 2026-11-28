@@ -1,11 +1,17 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { pages } from "@/config/pages";
 import { getProfilePicks, listPickOptions } from "@/core/profiles";
+import { PageBody } from "@/features/page/page-body";
+import { PageHero } from "@/features/page/page-hero";
 import { requireUser } from "@/server/auth";
 import { safeNextPath } from "@/server/auth-config";
 import { getDb } from "@/server/db";
 import { savePicksAction } from "./actions";
 import { PicksForm } from "./picks-form";
+
+export const metadata: Metadata = { title: "Welcome" };
 
 async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["searchParams"] }) {
   const { next: rawNext } = await searchParams;
@@ -17,10 +23,9 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
   const [options, picks] = await Promise.all([listPickOptions(db), getProfilePicks(db, user.id)]);
 
   return (
-    <>
-      <p className="text-sm leading-relaxed text-ink-muted">
-        Welcome, <strong className="font-semibold text-ink">{user.name}</strong>. Tell us a little about yourself so
-        your feed shows Problems that matter to you. You can change this any time from your profile.
+    <div className="grid gap-6">
+      <p className="text-lg leading-relaxed text-muted-foreground">
+        Welcome, <strong className="font-semibold text-foreground">{user.name}</strong>. You can change these any time from your profile.
       </p>
       <PicksForm
         action={savePicksAction.bind(null, { returnTo: here, destination: next })}
@@ -28,22 +33,20 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
         initial={{ skillIds: picks.skills.map((s) => s.id), interestIds: picks.interests.map((i) => i.id) }}
         submitLabel="Continue"
       />
-    </>
+    </div>
   );
 }
 
 export default function WelcomePage({ searchParams }: PageProps<"/welcome">) {
+  const copy = pages.welcome;
   return (
-    <section className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-2 border-b border-hairline pb-4">
-        <span className="inline-block rounded border border-primary-border bg-primary-soft px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-primary">
-          Node Onboarding
-        </span>
-        <h1 className="font-headline text-2xl font-bold tracking-tight text-ink sm:text-3xl">Welcome to Connectify</h1>
-      </header>
-      <Suspense fallback={<div className="shimmer-skeleton h-80 rounded-lg border border-hairline" />}>
-        <Welcome searchParams={searchParams} />
-      </Suspense>
-    </section>
+    <>
+      <PageHero tone="glow" size="md" eyebrow={copy.eyebrow} headline={copy.headline} description={copy.description} sticker={{ kind: "burst", label: "hi!" }} />
+      <PageBody narrow>
+        <Suspense fallback={<div className="h-[520px] animate-skeleton rounded-[28px] bg-muted" aria-hidden="true" />}>
+          <Welcome searchParams={searchParams} />
+        </Suspense>
+      </PageBody>
+    </>
   );
 }

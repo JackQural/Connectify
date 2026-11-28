@@ -1,7 +1,15 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeftIcon } from "lucide-react";
+import { pages } from "@/config/pages";
+import { PageBody } from "@/features/page/page-body";
+import { heroChip, PageHero } from "@/features/page/page-hero";
 import { requireUser } from "@/server/auth";
 import { createClanAction } from "../actions";
 import { ClanForm } from "../clan-form";
+
+export const metadata: Metadata = { title: "Create a Clan" };
 
 async function SignedInForm() {
   await requireUser("/clans/new");
@@ -9,20 +17,27 @@ async function SignedInForm() {
 }
 
 export default function NewClanPage() {
+  const copy = pages.newClan;
   return (
-    <section className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-2 border-b border-hairline pb-4">
-        <span className="inline-block rounded border border-primary-border bg-primary-soft px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-primary">
-          New Circle
-        </span>
-        <h1 className="font-headline text-2xl font-bold tracking-tight text-ink sm:text-3xl">Create a Clan</h1>
-        <p className="text-xs leading-relaxed text-ink-muted">
-          You become its Owner. People ask to join, and you decide who gets in.
-        </p>
-      </header>
-      <Suspense fallback={<div className="shimmer-skeleton h-72 rounded-lg border border-hairline" />}>
-        <SignedInForm />
-      </Suspense>
-    </section>
+    <>
+      <PageHero
+        tone="glow"
+        size="md"
+        top={
+          <Link href="/clans" className={heroChip}>
+            <ArrowLeftIcon className="size-3.5" aria-hidden="true" /> Clans
+          </Link>
+        }
+        eyebrow={copy.eyebrow}
+        headline={copy.headline}
+        description={copy.description}
+        sticker={{ kind: "sparkle" }}
+      />
+      <PageBody narrow>
+        <Suspense fallback={<div className="h-[460px] animate-skeleton rounded-[28px] bg-muted" aria-hidden="true" />}>
+          <SignedInForm />
+        </Suspense>
+      </PageBody>
+    </>
   );
 }

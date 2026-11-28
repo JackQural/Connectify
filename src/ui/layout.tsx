@@ -15,7 +15,7 @@ export function PageHeader({
   return (
     <header className={cn("flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="grid gap-1.5">
-        <h1 className="text-2xl font-semibold tracking-tight text-balance sm:text-[1.75rem]">{title}</h1>
+        <h1 className="font-display text-3xl font-black tracking-tight text-balance sm:text-4xl">{title}</h1>
         {description && <p className="max-w-2xl text-[15px] text-muted-foreground text-pretty">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -23,7 +23,7 @@ export function PageHeader({
   );
 }
 
-/** Shown when a list has nothing in it yet. */
+/** Shown when a list has nothing in it yet: what will appear here, and the next thing to do. */
 export function EmptyState({
   icon,
   title,
@@ -40,20 +40,20 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-3 rounded-xl border border-dashed px-6 py-14 text-center",
+        "flex flex-col items-center gap-4 rounded-[28px] border-2 border-dashed border-foreground/15 px-6 py-16 text-center",
         className,
       )}
     >
       {icon && (
-        <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:size-5">
+        <div className="flex size-14 -rotate-6 items-center justify-center rounded-full bg-signal text-signal-foreground shadow-[0_10px_30px_-12px_rgba(255,214,10,0.9)] [&_svg]:size-6">
           {icon}
         </div>
       )}
-      <div className="grid gap-1">
-        <p className="font-medium">{title}</p>
-        {description && <p className="max-w-sm text-sm text-muted-foreground">{description}</p>}
+      <div className="grid gap-1.5">
+        <p className="font-display text-xl font-extrabold tracking-tight text-balance">{title}</p>
+        {description && <p className="mx-auto max-w-sm text-[15px] text-muted-foreground">{description}</p>}
       </div>
-      {action && <div className="mt-2">{action}</div>}
+      {action && <div className="mt-1">{action}</div>}
     </div>
   );
 }

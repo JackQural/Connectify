@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { cn } from "@/ui/cn";
 import type { MembershipState } from "../actions";
-import { secondaryButton } from "../button-styles";
+import { smallButton } from "../button-styles";
 
 type Action = () => Promise<MembershipState>;
 
@@ -10,12 +11,14 @@ type Action = () => Promise<MembershipState>;
 export function ActionButton({
   action,
   label,
-  className = secondaryButton,
+  className = smallButton,
+  messageClassName,
   confirm,
 }: {
   action: Action;
   label: string;
   className?: string;
+  messageClassName?: string;
   confirm?: string;
 }) {
   const [state, run, pending] = useActionState(action, { message: null });
@@ -31,7 +34,7 @@ export function ActionButton({
         {label}
       </button>
       {state.message && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+        <p role="alert" className={cn("text-sm font-medium text-destructive", messageClassName)}>
           {state.message}
         </p>
       )}

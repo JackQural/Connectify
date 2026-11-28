@@ -5,7 +5,7 @@ import { listLatestProblems } from "@/core/problems";
 import { listTrendingProblems } from "@/core/trending";
 import { getUniverseGraph } from "@/core/universe";
 import { FeedHeader, FeedLayout, FeedList, FeedSkeleton } from "@/features/feed/feed";
-import { Faq, FinalCta, Footer, Hero, HowItWorks, IWantTo, Statement, TrendingRow, Trust } from "@/features/landing/home-sections";
+import { Faq, FinalCta, Hero, HowItWorks, IWantTo, Statement, TrendingRow, Trust } from "@/features/landing/home-sections";
 import { SITE, siteUrl } from "@/features/shell/site";
 import { getDb } from "@/server/db";
 
@@ -84,7 +84,6 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <Trust />
       <Faq />
       <FinalCta />
-      <Footer />
     </>
   );
 }

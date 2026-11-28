@@ -4,96 +4,121 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { MenuIcon } from "lucide-react";
+import { ArrowUpRightIcon, MenuIcon, XIcon } from "lucide-react";
 import { Button } from "@/ui/button";
 import { cn } from "@/ui/cn";
-import { Dialog, SheetContent } from "@/ui/dialog";
-import { isActive, PRIMARY_NAV, SECONDARY_NAV, type NavItem } from "./site";
+import { isActive, PRIMARY_NAV, SECONDARY_NAV } from "./site";
+import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
 /**
- * The sidebar links. The current URL is only known at request time, so the highlighted state
- * streams in inside <Suspense>; until then the same links render without a highlight.
+ * The links inside the floating nav pill. The current URL is only known at request time, so the
+ * highlight streams in inside <Suspense>; until then the same links render without one.
  */
-export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+export function PillNavLinks() {
   return (
-    <Suspense fallback={<NavLinks pathname={null} onNavigate={onNavigate} />}>
-      <ActiveNavLinks onNavigate={onNavigate} />
+    <Suspense fallback={<PillLinks pathname={null} />}>
+      <ActivePillLinks />
     </Suspense>
   );
 }
 
-function ActiveNavLinks({ onNavigate }: { onNavigate?: () => void }) {
-  return <NavLinks pathname={usePathname()} onNavigate={onNavigate} />;
+function ActivePillLinks() {
+  return <PillLinks pathname={usePathname()} />;
 }
 
-function NavLinks({ pathname, onNavigate }: { pathname: string | null; onNavigate?: () => void }) {
+function PillLinks({ pathname }: { pathname: string | null }) {
   return (
-    <nav aria-label="Main" className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 py-3">
-      <NavGroup items={PRIMARY_NAV} pathname={pathname} onNavigate={onNavigate} />
-      <NavGroup label="Learn" items={SECONDARY_NAV} pathname={pathname} onNavigate={onNavigate} />
-    </nav>
-  );
-}
-
-function NavGroup({
-  label,
-  items,
-  pathname,
-  onNavigate,
-}: {
-  label?: string;
-  items: NavItem[];
-  pathname: string | null;
-  onNavigate?: () => void;
-}) {
-  return (
-    <div className="grid gap-0.5">
-      {label && <p className="px-2.5 pb-1.5 text-xs font-medium text-muted-foreground">{label}</p>}
-      {items.map((item) => {
+    <ul className="hidden items-center gap-0.5 lg:flex">
+      {PRIMARY_NAV.map((item) => {
         const active = pathname !== null && isActive(item, pathname);
-        const Icon = item.icon;
         return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex h-8 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors",
-              active
-                ? "bg-accent font-medium text-accent-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            <Icon className="size-4 shrink-0" />
-            {item.label}
-          </Link>
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              {item.short ?? item.label}
+            </Link>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }
 
-/** Phone/tablet: a menu button that opens the sidebar as a sheet. */
+/**
+ * Below the large breakpoint: a menu button that opens a full-screen menu of giant links that
+ * rise in one after another.
+ */
 export function MobileNav() {
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger asChild>
-        <Button variant="ghost" size="icon-sm" className="lg:hidden" aria-label="Open navigation">
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open navigation">
           <MenuIcon />
         </Button>
       </DialogPrimitive.Trigger>
-      <SheetContent aria-describedby={undefined}>
-        <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
-        <div className="flex h-14 shrink-0 items-center px-4">
-          <Link href="/" onClick={() => setOpen(false)}>
-            <Wordmark />
-          </Link>
-        </div>
-        <SidebarNav onNavigate={() => setOpen(false)} />
-      </SheetContent>
-    </Dialog>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          className="fixed inset-2 z-[95] flex flex-col overflow-y-auto rounded-[32px] bg-[#03040a] p-6 text-[#f4efe9] data-[state=open]:animate-fade-in sm:inset-3 sm:p-10"
+        >
+          <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
+          <div className="flex items-center justify-between">
+            <Link href="/" onClick={close}>
+              <Wordmark />
+            </Link>
+            <DialogPrimitive.Close asChild>
+              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10" aria-label="Close navigation">
+                <XIcon />
+              </Button>
+            </DialogPrimitive.Close>
+          </div>
+          <nav aria-label="Menu" className="mt-10 flex-1">
+            <ul className="grid gap-1">
+              {PRIMARY_NAV.map((item, i) => (
+                <li key={item.href} className="split-word block">
+                  <Link
+                    href={item.href}
+                    onClick={close}
+                    style={{ "--i": i } as React.CSSProperties}
+                    className="group flex items-center justify-between py-1 font-display text-[clamp(2.6rem,11vw,4.5rem)] leading-none font-black tracking-tight lowercase transition-colors hover:text-[#ff6a3d]"
+                  >
+                    {item.label}
+                    <ArrowUpRightIcon className="size-8 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <ul className="mt-10 flex flex-wrap gap-2">
+              {SECONDARY_NAV.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={close}
+                    className="inline-flex rounded-full border border-white/15 px-4 py-2 text-sm text-[#f4efe9]/85 hover:bg-white/10"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="mt-10 flex items-center justify-between border-t border-white/10 pt-6">
+            <span className="font-mono text-[11px] tracking-[0.14em] text-[#f4efe9]/50 uppercase">Theme</span>
+            <span className="text-white [&_button:hover]:bg-white/10">
+              <ThemeToggle />
+            </span>
+          </div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

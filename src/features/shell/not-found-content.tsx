@@ -1,21 +1,30 @@
 import Link from "next/link";
-import { CompassIcon } from "lucide-react";
-import { Button } from "@/ui/button";
-import { EmptyState } from "@/ui/layout";
+import { ArrowUpRightIcon } from "lucide-react";
+import { pages } from "@/config/pages";
+import { PageHero } from "@/features/page/page-hero";
+import { buttonVariants } from "@/ui/button";
 
+/** Shown for unknown URLs and for Problems, Clans or Rooms that don't exist (or aren't yours). */
 export function NotFoundContent() {
+  const copy = pages.notFound;
   return (
-    <div className="mx-auto max-w-lg px-4 py-16">
-      <EmptyState
-        icon={<CompassIcon />}
-        title="This page could not be found."
-        description="It may have been removed, or you may not have access to it."
-        action={
-          <Button asChild variant="outline">
-            <Link href="/">Back to Discover</Link>
-          </Button>
-        }
-      />
-    </div>
+    <PageHero
+      tone="night"
+      eyebrow={copy.eyebrow}
+      headline={copy.headline}
+      className="min-h-[70svh]"
+      description={
+        <>
+          <p className="font-display text-2xl font-extrabold tracking-tight text-[#f4efe9]">{copy.text}</p>
+          <p className="mt-2">{copy.body}</p>
+        </>
+      }
+      actions={
+        <Link href="/" className={buttonVariants({ variant: "signal", size: "lg" })}>
+          {copy.back} <ArrowUpRightIcon aria-hidden="true" />
+        </Link>
+      }
+      sticker={{ kind: "smiley" }}
+    />
   );
 }

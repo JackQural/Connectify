@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { SendHorizontalIcon } from "lucide-react";
+import { pages } from "@/config/pages";
 import { CLAN_LIMITS } from "@/core/clan-rules";
 import type { MessageView } from "@/core/rooms";
-import { SendIcon } from "@/components/icons";
+import { buttonVariants } from "@/ui/button";
+import { cn } from "@/ui/cn";
+import { fieldControl } from "@/ui/input";
 import { Avatar } from "../../../avatar";
 import { newMessagesAction, postMessageAction } from "../../../rooms-actions";
 
@@ -15,6 +19,7 @@ const timeFormat = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "
 type Props = { roomId: string; returnTo: string; initial: MessageView[]; meId: string };
 
 export function Chat({ roomId, returnTo, initial, meId }: Props) {
+  const copy = pages.room;
   const [messages, setMessages] = useState<MessageView[]>(initial);
   const [error, setError] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
@@ -73,36 +78,35 @@ export function Chat({ roomId, returnTo, initial, meId }: Props) {
   };
 
   return (
-    <div className="editorial-card flex h-[62vh] min-h-96 flex-col overflow-hidden rounded-lg">
+    <div className="flex h-[66vh] min-h-[28rem] flex-col overflow-hidden rounded-[28px] border border-foreground/10 bg-card shadow-[0_1px_0_rgba(0,0,0,0.04),0_18px_40px_-28px_rgba(0,0,0,0.35)]">
       <div
         ref={listRef}
         role="log"
         aria-live="polite"
         aria-label="Messages"
-        className="editorial-grid-bg flex-1 space-y-3.5 overflow-y-auto p-4 sm:p-5"
+        className="flex-1 space-y-4 overflow-y-auto bg-[radial-gradient(color-mix(in_oklch,var(--foreground)_8%,transparent)_1px,transparent_1px)] bg-[size:22px_22px] p-5 sm:p-7"
       >
         {messages.length === 0 && (
           <div className="flex h-full items-center justify-center">
-            <p className="rounded-md border border-hairline bg-surface px-4 py-2 font-mono text-xs text-ink-subtle">
-              No messages yet. Say hello.
+            <p className="rounded-full bg-signal px-5 py-2.5 font-display font-extrabold text-signal-foreground shadow-[0_10px_30px_-12px_rgba(255,214,10,0.9)]">
+              {copy.noMessages}
             </p>
           </div>
         )}
         {messages.map((m) => {
           const isMe = m.author.id === meId;
           return (
-            <div key={m.id} className={`flex gap-2.5 ${isMe ? "flex-row-reverse text-right" : ""}`}>
+            <div key={m.id} className={cn("flex items-end gap-2.5", isMe && "flex-row-reverse")}>
               <Avatar name={m.author.name} url={m.author.avatarUrl} size="sm" />
-              <div className="max-w-[80%] space-y-1">
-                <p className="font-mono text-[10px] text-ink-subtle">
+              <div className={cn("max-w-[78%] space-y-1", isMe && "text-right")}>
+                <p className="font-mono text-[10px] text-muted-foreground">
                   {m.author.name} · {timeFormat.format(new Date(m.createdAt))}
                 </p>
                 <p
-                  className={`whitespace-pre-line break-words rounded-lg border px-3.5 py-2 text-sm leading-relaxed ${
-                    isMe
-                      ? "border-primary-border bg-primary-soft text-ink"
-                      : "border-hairline bg-surface text-ink"
-                  }`}
+                  className={cn(
+                    "inline-block rounded-[20px] px-4 py-2.5 text-left text-[15px] leading-relaxed break-words whitespace-pre-line",
+                    isMe ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-muted text-foreground",
+                  )}
                 >
                   {m.body}
                 </p>
@@ -118,7 +122,7 @@ export function Chat({ roomId, returnTo, initial, meId }: Props) {
           e.preventDefault();
           submit(e.currentTarget);
         }}
-        className="flex items-center gap-2 border-t border-hairline bg-surface p-3"
+        className="flex items-center gap-2 border-t border-foreground/10 bg-card p-3 sm:p-4"
         noValidate
       >
         <label htmlFor="body" className="sr-only">
@@ -130,10 +134,10 @@ export function Chat({ roomId, returnTo, initial, meId }: Props) {
           rows={1}
           required
           maxLength={CLAN_LIMITS.message.max}
-          placeholder="Write a message…"
+          placeholder={copy.messagePlaceholder}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "body-error" : undefined}
-          className="flex-1 resize-none rounded-md border border-hairline bg-surface-low px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:border-primary focus:bg-surface focus:outline-none aria-[invalid=true]:border-danger-signal"
+          className={cn(fieldControl, "min-h-12 flex-1 resize-none rounded-full py-3")}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
@@ -141,16 +145,13 @@ export function Chat({ roomId, returnTo, initial, meId }: Props) {
             }
           }}
         />
-        <button
-          disabled={sending}
-          className="tactile-btn inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
-        >
-          <SendIcon className="h-3.5 w-3.5" />
-          <span>Send</span>
+        <button disabled={sending} className={cn(buttonVariants({ variant: "brand", size: "lg" }), "px-5")}>
+          <SendHorizontalIcon aria-hidden="true" />
+          <span>{copy.send}</span>
         </button>
       </form>
       {error && (
-        <p id="body-error" role="alert" className="bg-surface px-4 pb-3 text-xs font-medium text-danger-signal">
+        <p id="body-error" role="alert" className="bg-card px-5 pb-3 text-sm font-medium text-destructive">
           {error}
         </p>
       )}

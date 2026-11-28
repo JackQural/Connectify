@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { buttonVariants } from "@/ui/button";
+import { cn } from "@/ui/cn";
+import { NativeSelect } from "@/ui/input";
 import type { OpenRoomState } from "../../clans/rooms-actions";
 
 type ClanOption = { id: string; slug: string; name: string };
@@ -15,33 +18,23 @@ export function OpenRoomForm({ action, clans }: { action: (prev: OpenRoomState, 
         fd.set("clanSlug", chosen?.slug ?? "");
         run(fd);
       }}
-      className="flex flex-col gap-2.5"
+      className="grid gap-3"
     >
-      <div className="space-y-1">
-        <label htmlFor="clanId" className="block text-xs font-semibold text-ink">
-          Work on this in your Clan
-        </label>
-        <select
-          id="clanId"
-          name="clanId"
-          defaultValue={clans[0]?.id}
-          className="w-full rounded-md border border-hairline bg-surface-low px-3 py-2 text-xs text-ink focus:border-primary focus:outline-none"
-        >
-          {clans.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <button
-        disabled={pending}
-        className="tactile-btn w-full rounded-md bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-60"
-      >
+      <label htmlFor="clanId" className="text-sm font-semibold">
+        Work on this in your Clan
+      </label>
+      <NativeSelect id="clanId" name="clanId" defaultValue={clans[0]?.id}>
+        {clans.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+      </NativeSelect>
+      <button disabled={pending} className={cn(buttonVariants({ variant: "brand" }), "w-full")}>
         Open a Room
       </button>
       {state.error && (
-        <p role="alert" className="text-xs font-medium text-danger-signal">
+        <p role="alert" className="text-sm font-medium text-destructive">
           {state.error}
         </p>
       )}

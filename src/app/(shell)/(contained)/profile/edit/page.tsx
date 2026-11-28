@@ -1,9 +1,17 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowLeftIcon } from "lucide-react";
+import { pages } from "@/config/pages";
 import { getProfilePicks, listPickOptions } from "@/core/profiles";
+import { PageBody } from "@/features/page/page-body";
+import { heroChip, PageHero } from "@/features/page/page-hero";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { savePicksAction } from "../../welcome/actions";
 import { PicksForm } from "../../welcome/picks-form";
+
+export const metadata: Metadata = { title: "Your skills and interests" };
 
 async function EditPicks() {
   const user = await requireUser("/profile/edit");
@@ -20,17 +28,26 @@ async function EditPicks() {
 }
 
 export default function EditProfilePage() {
+  const copy = pages.profileEdit;
   return (
-    <section className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-2 border-b border-hairline pb-4">
-        <span className="inline-block rounded border border-hairline bg-surface-low px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
-          Profile Preferences
-        </span>
-        <h1 className="font-headline text-2xl font-bold tracking-tight text-ink sm:text-3xl">Your skills and interests</h1>
-      </header>
-      <Suspense fallback={<div className="shimmer-skeleton h-80 rounded-lg border border-hairline" />}>
-        <EditPicks />
-      </Suspense>
-    </section>
+    <>
+      <PageHero
+        tone="brand"
+        size="md"
+        top={
+          <Link href="/profile" className={heroChip}>
+            <ArrowLeftIcon className="size-3.5" aria-hidden="true" /> Profile
+          </Link>
+        }
+        eyebrow={copy.eyebrow}
+        headline={copy.headline}
+        description={copy.description}
+      />
+      <PageBody narrow>
+        <Suspense fallback={<div className="h-[520px] animate-skeleton rounded-[28px] bg-muted" aria-hidden="true" />}>
+          <EditPicks />
+        </Suspense>
+      </PageBody>
+    </>
   );
 }

@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeftIcon, ArrowUpRightIcon, FolderIcon, KanbanSquareIcon, MessagesSquareIcon, type LucideIcon } from "lucide-react";
+import { pages } from "@/config/pages";
+import type { Db } from "@/core/db";
 import { getRoom, type RoomPage } from "@/core/rooms";
 import type { User } from "@/core/users";
+import { heroChip, PageHero } from "@/features/page/page-hero";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
-import type { Db } from "@/core/db";
-import { ChatIcon, ChevronRightIcon, ExternalIcon, FolderIcon, KanbanIcon } from "@/components/icons";
+import { buttonVariants } from "@/ui/button";
+import { cn } from "@/ui/cn";
 
 export type RoomTab = "chat" | "tasks" | "files";
 
@@ -20,67 +24,60 @@ export async function loadRoom(slug: string, roomId: string, tab: RoomTab): Prom
   return { db, user, room, base, here };
 }
 
-const TABS: { id: RoomTab; label: string; suffix: string; icon: typeof ChatIcon }[] = [
-  { id: "chat", label: "Chat", suffix: "", icon: ChatIcon },
-  { id: "tasks", label: "Tasks", suffix: "/tasks", icon: KanbanIcon },
-  { id: "files", label: "Files", suffix: "/files", icon: FolderIcon },
+const TABS: { id: RoomTab; suffix: string; icon: LucideIcon }[] = [
+  { id: "chat", suffix: "", icon: MessagesSquareIcon },
+  { id: "tasks", suffix: "/tasks", icon: KanbanSquareIcon },
+  { id: "files", suffix: "/files", icon: FolderIcon },
 ];
 
+/** The Room's compact hero: Clan breadcrumb, Room name, link to its Problem, and the section tabs. */
 export function RoomHeader({ room, base, current }: { room: RoomPage; base: string; current: RoomTab }) {
+  const copy = pages.room;
   return (
-    <header className="editorial-card space-y-4 rounded-lg p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 font-mono text-[11px] text-ink-subtle">
-          <Link href={`/clans/${room.clan.slug}`} className="font-semibold text-ink transition-colors hover:text-primary">
-            {room.clan.name}
+    <PageHero
+      tone="night"
+      size="md"
+      top={
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href={`/clans/${room.clan.slug}`} className={heroChip}>
+            <ArrowLeftIcon className="size-3.5" aria-hidden="true" /> {room.clan.name}
           </Link>
-          <ChevronRightIcon className="h-3 w-3" />
-          <span>Rooms</span>
-        </nav>
-
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-border bg-emerald-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-signal">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-signal" />
-          Workspace Live
-        </span>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-headline text-2xl font-bold tracking-tight text-ink">{room.name}</h1>
-        {room.kind === "problem" && room.problemId && (
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#4ade80]/15 px-3 py-1.5 font-mono text-[11px] tracking-[0.12em] text-[#4ade80] uppercase">
+            <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-[#4ade80]" />
+            {copy.live}
+          </span>
+        </div>
+      }
+      title={room.name}
+      actions={
+        room.kind === "problem" && room.problemId ? (
           <Link
             href={`/problems/${room.problemId}`}
-            className="tactile-btn inline-flex items-center gap-1.5 rounded-md border border-hairline bg-surface-low px-3 py-1.5 font-mono text-[11px] font-semibold text-primary hover:border-primary"
+            className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}
           >
-            <span>Open the Problem</span>
-            <ExternalIcon className="h-3 w-3" />
+            {copy.openProblem} <ArrowUpRightIcon aria-hidden="true" />
           </Link>
-        )}
-      </div>
-
-      <nav aria-label="Room sections" className="flex flex-wrap gap-1 border-t border-hairline-subtle pt-3">
+        ) : undefined
+      }
+    >
+      <nav aria-label="Room sections" className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur">
         {TABS.map((t) => {
           const Icon = t.icon;
+          const label = copy.tabs[t.id];
+          const tab = "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors";
           return t.id === current ? (
-            <span
-              key={t.id}
-              aria-current="page"
-              className="inline-flex items-center gap-1.5 rounded-md border border-primary-border bg-primary-soft px-3 py-1.5 text-xs font-semibold text-primary"
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {t.label}
+            <span key={t.id} aria-current="page" className={cn(tab, "bg-[#f4efe9] text-[#121110]")}>
+              <Icon className="size-4 text-brand" aria-hidden="true" />
+              {label}
             </span>
           ) : (
-            <Link
-              key={t.id}
-              href={`${base}${t.suffix}`}
-              className="tactile-btn inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-ink-muted hover:bg-surface-low hover:text-ink"
-            >
-              <Icon className="h-3.5 w-3.5 text-ink-subtle" />
-              {t.label}
+            <Link key={t.id} href={`${base}${t.suffix}`} className={cn(tab, "text-[#f4efe9]/75 hover:text-white")}>
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
             </Link>
           );
         })}
       </nav>
-    </header>
+    </PageHero>
   );
 }

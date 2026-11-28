@@ -349,7 +349,7 @@ html[data-intro] .pop-in {
 
 /* Outlined giant text for marquee bands. */
 .text-outline {
-  color: transparent;
+  -webkit-text-fill-color: transparent;
   -webkit-text-stroke: 1.5px currentColor;
 }
 
@@ -418,79 +418,4 @@ html[data-intro] .pop-in {
   .scroll-tilt {
     animation: none !important;
   }
-}
-
-/* ------------------------------------------------------------------------------------------
- * LEGACY BRIDGE — prototype (Stitch) token and class names, mapped onto the tokens above so
- * screens not yet migrated to `src/ui` still match the new look. Delete this block once no
- * file under src/ uses these names (grep for `ink-`, `hairline`, `editorial-`, `tactile-`).
- * ---------------------------------------------------------------------------------------- */
-@theme inline {
-  --color-surface: var(--card);
-  --color-surface-low: var(--muted);
-  --color-surface-high: var(--secondary);
-  --color-ink: var(--foreground);
-  --color-ink-muted: var(--muted-foreground);
-  --color-ink-subtle: var(--muted-foreground);
-  --color-hairline: var(--border);
-  --color-hairline-subtle: var(--border);
-  --color-hairline-strong: var(--input);
-  --color-primary-hover: color-mix(in oklch, var(--primary) 88%, black);
-  --color-primary-soft: var(--accent);
-  --color-primary-border: color-mix(in oklch, var(--primary) 35%, transparent);
-  --color-vermilion: var(--destructive);
-  --color-emerald-signal: var(--success);
-  --color-emerald-soft: var(--success-soft);
-  --color-emerald-border: color-mix(in oklch, var(--success) 35%, transparent);
-  --color-sky-signal: var(--info);
-  --color-sky-soft: var(--info-soft);
-  --color-sky-border: color-mix(in oklch, var(--info) 35%, transparent);
-  --color-amber-signal: var(--warning);
-  --color-amber-soft: var(--warning-soft);
-  --color-amber-border: color-mix(in oklch, var(--warning) 35%, transparent);
-  --color-danger-signal: var(--destructive);
-  --color-danger-soft: color-mix(in oklch, var(--destructive) 10%, transparent);
-  --color-danger-border: color-mix(in oklch, var(--destructive) 35%, transparent);
-  --font-headline: var(--font-sans);
-}
-
-:root {
-  --canvas: var(--background);
-  --surface: var(--card);
-  --surface-low: var(--muted);
-  --surface-high: var(--secondary);
-  --ink: var(--foreground);
-  --border-hairline: var(--border);
-  --border-strong: var(--input);
-  --accent-primary: var(--primary);
-}
-
-.editorial-grid-bg {
-  background-image: none;
-}
-.editorial-card {
-  background-color: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: 0 1px 2px oklch(0 0 0 / 4%);
-  transition: border-color 150ms ease;
-}
-.editorial-card:hover {
-  border-color: var(--input);
-}
-.tactile-btn {
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease,
-    color 150ms ease;
-}
-.animate-atelier-in {
-  animation: var(--animate-fade-in);
-}
-.animate-resonance-ring {
-  animation: none;
-}
-.shimmer-skeleton {
-  background-color: var(--muted);
-  animation: var(--animate-skeleton);
 }

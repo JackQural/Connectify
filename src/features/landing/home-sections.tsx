@@ -311,7 +311,7 @@ export function Faq() {
   );
 }
 
-/* ---------------------------------------------------------------------------- closing CTA + footer */
+/* ---------------------------------------------------------------------------- closing CTA */
 
 export function FinalCta() {
   const { finalCta } = landing;
@@ -339,34 +339,5 @@ export function FinalCta() {
         </Magnetic>
       </Reveal>
     </section>
-  );
-}
-
-export function Footer() {
-  const { footer } = landing;
-  return (
-    <footer className="mx-2 mb-2 rounded-[32px] bg-[#121110] px-6 pt-14 pb-8 text-[#f4efe9] sm:mx-3 sm:mb-3 sm:px-10 lg:px-16 dark:ring-1 dark:ring-white/10">
-      <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div>
-          <p className="font-display text-3xl font-black tracking-tight lowercase">connectify</p>
-          <p className="mt-3 max-w-xs text-sm text-[#f4efe9]/60">{footer.tagline}</p>
-        </div>
-        {footer.columns.map((c) => (
-          <nav key={c.title} aria-label={`Footer: ${c.title}`}>
-            <p className="font-mono text-[11px] tracking-[0.14em] text-[#f4efe9]/50 uppercase">{c.title}</p>
-            <ul className="mt-4 grid gap-2.5">
-              {c.links.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className="text-[15px] text-[#f4efe9]/85 transition-colors hover:text-[#ffd60a]">
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
-      </div>
-      <p className="mt-14 border-t border-white/10 pt-6 font-mono text-[11px] tracking-wider text-[#f4efe9]/40 uppercase">{footer.legal}</p>
-    </footer>
   );
 }

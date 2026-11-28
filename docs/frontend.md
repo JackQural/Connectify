@@ -22,12 +22,13 @@ Because everything runs in one Next.js app there is no base URL, CORS or API tok
 src/
   core/        business rules + tests (the backend; don't import Next.js here)
   server/      adapters: database, auth, storage
-  config/      typed product copy, e.g. landing.ts (all landing-page text)
+  config/      typed product copy: landing.ts (home page), pages.ts (every other page)
   ui/          design-system primitives (Button, Badge, Dialog, Accordion…), no domain knowledge
-  features/    one folder per area: landing/, feed/, problems/, shell/, universe/, motion/
+  features/    one folder per area: page/ (PageHero, PageBody, Panel), landing/, feed/, problems/,
+               shell/ (nav, footer, menus), universe/, motion/
   app/
-    (landing)/ the public home page: floating nav, no sidebar
-    (shell)/   app pages with the sidebar; (contained)/ adds the standard page width
+    (landing)/ the home page: adds the first-visit intro and smooth scrolling
+    (shell)/   every other page; both groups share the floating nav and the footer
     universe/  full-screen Problem Universe
 ```
 
@@ -38,6 +39,10 @@ src/
   `glow` (violet) are the accents.
 - Fonts: Epilogue for headlines (the `display` utility), DM Sans for body text, Instrument Serif
   italic for accent words, IBM Plex Mono for labels.
+- Every page starts with a `<PageHero>` (`src/features/page/page-hero.tsx`): a framed colour hero in
+  one of four tones (`night`, `brand`, `glow`, `signal`) with a word-by-word display headline. Use
+  `headline` for product copy and `title` for user-written text (a Problem or Clan name). Under it,
+  `<PageBody>` sets the width and `<Panel>` is the standard card.
 - Motion lives in CSS: `.split-word`, `.draw-in`, `.pop-in`, `.fade-up`, scroll reveals through
   `<Reveal>`, `.hero-recede`, page transitions through `<ViewTransition>` in each group's
   `template.tsx`. Every animation is switched off for `prefers-reduced-motion`.
@@ -62,8 +67,8 @@ Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run test:e2e`, `np
 1. **Data first.** If `src/core` can't answer the question yet, add a core function with a test
    (`src/core/<thing>.test.ts` against `createTestDb()`). Example: `getUniverseGraph` in
    `src/core/universe.ts`.
-2. **Copy in config.** Put headings and labels in `src/config/landing.ts` (or a new file in
-   `src/config/`), never inline. Claims must be true of the product today.
+2. **Copy in config.** Put headings and labels in `src/config/landing.ts` (home page) or
+   `src/config/pages.ts` (other pages), never inline. Claims must be true of the product today.
 3. **Component.** Add a presentational component under `src/features/<area>/` that takes the data as
    props. Design all four states:
    - loading: a skeleton with the final layout's size, passed as the `<Suspense>` fallback;

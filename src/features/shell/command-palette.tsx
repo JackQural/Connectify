@@ -55,11 +55,11 @@ export function CommandPalette() {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Trigger
-        className="flex h-8 w-full max-w-sm items-center gap-2 rounded-md border bg-muted/50 px-2.5 text-left text-[13px] text-muted-foreground transition-colors hover:bg-muted"
+        aria-label="Jump to… (Ctrl K)"
+        className="flex size-10 cursor-pointer items-center justify-center gap-2 rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground xl:w-auto xl:border xl:border-foreground/10 xl:px-3.5 xl:text-[13px]"
       >
         <SearchIcon className="size-4 shrink-0" />
-        <span className="flex-1 truncate">Jump to…</span>
-        <kbd className="hidden rounded border bg-card px-1.5 font-sans text-[11px] font-medium sm:inline-block">Ctrl K</kbd>
+        <kbd className="hidden rounded-md border bg-card px-1.5 font-sans text-[11px] font-medium xl:inline-block">Ctrl K</kbd>
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-fade-in" />

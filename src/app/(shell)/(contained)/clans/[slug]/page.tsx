@@ -1,31 +1,48 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { ArrowLeftIcon, ArrowUpRightIcon, KanbanSquareIcon, MessagesSquareIcon } from "lucide-react";
+import { pages } from "@/config/pages";
 import { getClan, type Person } from "@/core/clans";
 import { listRooms } from "@/core/rooms";
+import { Reveal } from "@/features/landing/reveal";
+import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
+import { heroChip, PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
+import { people } from "@/features/problems/labels";
 import { getSignedInUser } from "@/server/auth";
 import { signInUrl } from "@/server/auth-config";
 import { getDb } from "@/server/db";
-import { ArrowRightIcon, ChatIcon, KanbanIcon } from "@/components/icons";
-import { people } from "@/features/problems/labels";
-import {
-  approveJoinAction,
-  leaveClanAction,
-  rejectJoinAction,
-  removeMemberAction,
-  requestToJoinAction,
-} from "../actions";
+import { buttonVariants } from "@/ui/button";
+import { cn } from "@/ui/cn";
+import { approveJoinAction, leaveClanAction, rejectJoinAction, removeMemberAction, requestToJoinAction } from "../actions";
 import { Avatar } from "../avatar";
-import { primaryButton as primary } from "../button-styles";
+import { smallPrimaryButton } from "../button-styles";
 import { ActionButton } from "./membership";
+
+/** Buttons that sit on the dark hero. */
+const heroPrimary = buttonVariants({ variant: "signal", size: "lg" });
+const heroSecondary = cn(buttonVariants({ variant: "outline", size: "lg" }), "border-white/20 bg-white/5 text-white hover:bg-white/15");
+const heroMessage = "text-[#ffb199]";
 
 function PersonRow({ person, children }: { person: Person; children?: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-3 rounded-md border border-hairline bg-surface-low px-3.5 py-2.5">
+    <li className="flex items-center gap-3 rounded-2xl bg-muted/60 px-3.5 py-3">
       <Avatar name={person.name} url={person.avatarUrl} size="sm" />
-      <span className="flex-1 truncate text-sm font-medium text-ink">{person.name}</span>
+      <span className="flex-1 truncate text-[15px] font-medium">{person.name}</span>
       {children}
     </li>
+  );
+}
+
+/** A membership status line on the hero, with a coloured dot. */
+function Status({ children, tone = "ok" }: { children: React.ReactNode; tone?: "ok" | "wait" }) {
+  return (
+    <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-[15px] font-medium">
+      <span aria-hidden="true" className={cn("size-2 rounded-full", tone === "ok" ? "bg-[#4ade80]" : "bg-[#ffd60a]")} />
+      {children}
+    </p>
   );
 }
 
@@ -35,141 +52,182 @@ async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["para
   const db = await getDb();
   const clan = await getClan(db, slug, user?.id ?? null);
   if (!clan) notFound();
+  const copy = pages.clan;
   const here = `/clans/${clan.slug}`;
   const inClan = clan.viewer === "owner" || clan.viewer === "member";
-  const rooms = inClan && user ? (await listRooms(db, user.id, clan.id)) ?? [] : [];
+  const rooms = inClan && user ? ((await listRooms(db, user.id, clan.id)) ?? []) : [];
+
+  const membership = !user ? (
+    <Link href={signInUrl(here)} className={heroPrimary}>
+      {copy.signIn}
+    </Link>
+  ) : clan.viewer === "owner" ? (
+    <Status>{copy.owner}</Status>
+  ) : clan.viewer === "member" ? (
+    <>
+      <Status>{copy.member}</Status>
+      <ActionButton
+        action={leaveClanAction.bind(null, clan.id, clan.slug)}
+        label="Leave Clan"
+        className={heroSecondary}
+        messageClassName={heroMessage}
+        confirm={`Leave ${clan.name}? You can ask to join again later.`}
+      />
+    </>
+  ) : clan.viewer === "pending" ? (
+    <>
+      <Status tone="wait">{copy.pending}</Status>
+      <ActionButton
+        action={leaveClanAction.bind(null, clan.id, clan.slug)}
+        label="Withdraw request"
+        className={heroSecondary}
+        messageClassName={heroMessage}
+      />
+    </>
+  ) : (
+    <ActionButton
+      action={requestToJoinAction.bind(null, clan.id, clan.slug)}
+      label="Request to join"
+      className={heroPrimary}
+      messageClassName={heroMessage}
+    />
+  );
 
   return (
-    <article className="animate-atelier-in space-y-6">
-      {/* Clan Architectural Header */}
-      <header className="editorial-card editorial-grid-bg flex flex-col gap-5 rounded-lg p-6 sm:flex-row sm:items-start">
-        <Avatar name={clan.name} url={clan.avatarUrl} size="lg" />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded border border-primary-border bg-primary-soft px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-primary">
-              Clan Circle
-            </span>
-            <span className="font-mono text-xs text-ink-muted">
-              {people(clan.memberCount)} · Owner: {clan.owner.name}
-            </span>
-          </div>
-          <h1 className="font-headline text-2xl font-bold tracking-tight text-ink sm:text-3xl">{clan.name}</h1>
-          {clan.description && <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink-muted">{clan.description}</p>}
-        </div>
-      </header>
-
-      {/* Membership Banner */}
-      <section aria-label="Your membership" className="editorial-card rounded-lg p-4">
-        {!user ? (
-          <Link href={signInUrl(here)} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary underline-offset-4 hover:underline">
-            Sign in to request to join
+    <>
+      <PageHero
+        tone="night"
+        top={
+          <Link href="/clans" className={heroChip}>
+            <ArrowLeftIcon className="size-3.5" aria-hidden="true" /> Clans
           </Link>
-        ) : clan.viewer === "owner" ? (
-          <p className="font-mono text-xs font-medium text-emerald-signal">You own this Clan.</p>
-        ) : clan.viewer === "member" ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-mono text-xs font-medium text-emerald-signal">{"You're a Member."}</p>
-            <ActionButton
-              action={leaveClanAction.bind(null, clan.id, clan.slug)}
-              label="Leave Clan"
-              confirm={`Leave ${clan.name}? You can ask to join again later.`}
-            />
-          </div>
-        ) : clan.viewer === "pending" ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs font-medium text-amber-signal">Request sent. The Owner will decide.</p>
-            <ActionButton action={leaveClanAction.bind(null, clan.id, clan.slug)} label="Withdraw request" />
-          </div>
-        ) : (
-          <ActionButton action={requestToJoinAction.bind(null, clan.id, clan.slug)} label="Request to join" className={primary} />
-        )}
-      </section>
-
-      {inClan && (
-        <section aria-labelledby="rooms-heading" className="editorial-card space-y-4 rounded-lg p-5 sm:p-6">
-          <div className="border-b border-hairline-subtle pb-3">
-            <h2 id="rooms-heading" className="font-headline text-xl font-bold text-ink">
-              Rooms
-            </h2>
-            <p className="mt-1 text-xs text-ink-muted">
-              Only members can see Rooms. The Owner opens a Room for a Problem from that Problem&apos;s page.
+        }
+        title={clan.name}
+        description={
+          <>
+            <p className="font-mono text-sm tracking-wide uppercase opacity-80">
+              {people(clan.memberCount)} · Owner: {clan.owner.name}
             </p>
+            {clan.description && <p className="mt-4 break-words whitespace-pre-line">{clan.description}</p>}
+          </>
+        }
+        actions={
+          <div role="group" aria-label="Your membership" className="flex flex-wrap items-center gap-3">
+            {membership}
           </div>
-          <ul aria-label="Rooms" className="grid gap-3 sm:grid-cols-2">
-            {rooms.map((r) => (
-              <li key={r.id}>
-                <Link
-                  href={`${here}/rooms/${r.id}`}
-                  className="tactile-btn group flex items-center justify-between gap-3 rounded-md border border-hairline bg-surface-low px-4 py-3.5 hover:border-primary"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      {r.kind === "general" ? (
-                        <ChatIcon className="h-4 w-4 shrink-0 text-primary" />
-                      ) : (
-                        <KanbanIcon className="h-4 w-4 shrink-0 text-emerald-signal" />
-                      )}
-                      <span className="truncate text-sm font-semibold text-ink group-hover:text-primary">{r.name}</span>
-                    </div>
-                    <span className="mt-1 block font-mono text-[10px] uppercase tracking-wider text-ink-subtle">
-                      {r.kind === "general" ? "General chat" : "Problem Room"}
-                    </span>
-                  </div>
-                  <ArrowRightIcon className="h-3.5 w-3.5 shrink-0 text-ink-subtle group-hover:text-primary" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        }
+        aside={
+          <div className="hidden justify-end lg:flex">
+            <Avatar name={clan.name} url={clan.avatarUrl} size="xl" className="-rotate-6 shadow-[0_20px_60px_-20px_rgba(124,92,255,0.8)]" />
+          </div>
+        }
+        sticker={{ kind: "sparkle" }}
+      />
 
-      {clan.viewer === "owner" && clan.pending.length > 0 && (
-        <section aria-labelledby="requests-heading" className="editorial-card space-y-3 rounded-lg border-amber-border p-5 sm:p-6">
-          <h2 id="requests-heading" className="font-headline text-xl font-bold text-ink">
-            Join requests ({clan.pending.length})
-          </h2>
-          <ul aria-label="Join requests" className="space-y-2">
-            {clan.pending.map((p) => (
-              <PersonRow key={p.id} person={p}>
-                <ActionButton action={approveJoinAction.bind(null, clan.id, clan.slug, p.id)} label="Approve" className={primary} />
-                <ActionButton action={rejectJoinAction.bind(null, clan.id, clan.slug, p.id)} label="Reject" />
+      <PageBody className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="grid min-w-0 gap-8">
+          {inClan ? (
+            <section aria-labelledby="rooms-heading">
+              <SectionHeading id="rooms-heading">{copy.roomsTitle}</SectionHeading>
+              <p className="mt-2 max-w-xl text-[15px] text-muted-foreground">{copy.roomsBody}</p>
+              <ul aria-label="Rooms" className="mt-6 grid gap-4 sm:grid-cols-2">
+                {rooms.map((r, i) => (
+                  <Reveal as="li" key={r.id} delay={i * 60}>
+                    <Link
+                      href={`${here}/rooms/${r.id}`}
+                      className={cn(
+                        "group flex min-h-40 flex-col justify-between rounded-[24px] p-6 transition-all duration-500 hover:-translate-y-1",
+                        r.kind === "general"
+                          ? "bg-glow text-white"
+                          : "bg-card shadow-[0_18px_40px_-28px_rgba(0,0,0,0.4)] ring-1 ring-foreground/10",
+                      )}
+                    >
+                      <span className="flex items-center justify-between">
+                        {r.kind === "general" ? (
+                          <MessagesSquareIcon className="size-7" aria-hidden="true" />
+                        ) : (
+                          <KanbanSquareIcon className="size-7 text-brand" aria-hidden="true" />
+                        )}
+                        <ArrowUpRightIcon className="size-5 transition-transform duration-500 group-hover:rotate-45" aria-hidden="true" />
+                      </span>
+                      <span>
+                        <span className="block font-display text-xl leading-tight font-extrabold tracking-tight">{r.name}</span>
+                        <span className="mt-1 block font-mono text-[11px] tracking-wider uppercase opacity-70">
+                          {r.kind === "general" ? copy.roomKinds.general : copy.roomKinds.problem}
+                        </span>
+                      </span>
+                    </Link>
+                  </Reveal>
+                ))}
+              </ul>
+            </section>
+          ) : (
+            <Panel tone="accent">
+              <p className="font-display text-2xl font-black tracking-tight">{copy.roomsTitle}</p>
+              <p className="mt-2 max-w-xl text-[15px]">{copy.roomsBody}</p>
+            </Panel>
+          )}
+
+          {clan.viewer === "owner" && clan.pending.length > 0 && (
+            <Panel aria-labelledby="requests-heading" className="ring-2 ring-signal">
+              <SectionHeading id="requests-heading" className="text-2xl">
+                {copy.requestsTitle} ({clan.pending.length})
+              </SectionHeading>
+              <ul aria-label="Join requests" className="mt-5 grid gap-2">
+                {clan.pending.map((p) => (
+                  <PersonRow key={p.id} person={p}>
+                    <ActionButton action={approveJoinAction.bind(null, clan.id, clan.slug, p.id)} label="Approve" className={smallPrimaryButton} />
+                    <ActionButton action={rejectJoinAction.bind(null, clan.id, clan.slug, p.id)} label="Reject" />
+                  </PersonRow>
+                ))}
+              </ul>
+            </Panel>
+          )}
+        </div>
+
+        <Panel as="aside" aria-labelledby="members-heading" className="lg:sticky lg:top-24">
+          <SectionHeading id="members-heading" className="text-2xl">
+            {copy.membersTitle}
+          </SectionHeading>
+          <ul aria-label="Members" className="mt-5 grid gap-2">
+            <PersonRow person={clan.owner}>
+              <span className="rounded-full bg-brand px-2.5 py-1 font-mono text-[10px] font-semibold tracking-wider text-white uppercase">Owner</span>
+            </PersonRow>
+            {clan.members.map((m) => (
+              <PersonRow key={m.id} person={m}>
+                {clan.viewer === "owner" && (
+                  <ActionButton
+                    action={removeMemberAction.bind(null, clan.id, clan.slug, m.id)}
+                    label="Remove"
+                    confirm={`Remove ${m.name} from ${clan.name}?`}
+                  />
+                )}
               </PersonRow>
             ))}
           </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="members-heading" className="editorial-card space-y-3 rounded-lg p-5 sm:p-6">
-        <h2 id="members-heading" className="font-headline text-xl font-bold text-ink">
-          Members
-        </h2>
-        <ul aria-label="Members" className="space-y-2">
-          <PersonRow person={clan.owner}>
-            <span className="rounded border border-primary-border bg-primary-soft px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-primary">
-              Owner
-            </span>
-          </PersonRow>
-          {clan.members.map((m) => (
-            <PersonRow key={m.id} person={m}>
-              {clan.viewer === "owner" && (
-                <ActionButton
-                  action={removeMemberAction.bind(null, clan.id, clan.slug, m.id)}
-                  label="Remove"
-                  confirm={`Remove ${m.name} from ${clan.name}?`}
-                />
-              )}
-            </PersonRow>
-          ))}
-        </ul>
-        {clan.members.length === 0 && <p className="text-xs text-ink-subtle">No Members yet besides the Owner.</p>}
-      </section>
-    </article>
+          {clan.members.length === 0 && <p className="mt-4 text-sm text-muted-foreground">{copy.noMembers}</p>}
+        </Panel>
+      </PageBody>
+    </>
   );
+}
+
+/** Title and description from the Clan itself. */
+export async function generateMetadata({ params }: PageProps<"/clans/[slug]">): Promise<Metadata> {
+  await connection();
+  const { slug } = await params;
+  const clan = await getClan(await getDb(), slug, null);
+  if (!clan) return { title: "Clan not found" };
+  return {
+    title: clan.name,
+    description: clan.description ?? pages.clans.description,
+    alternates: { canonical: `/clans/${clan.slug}` },
+  };
 }
 
 export default function ClanPage({ params }: PageProps<"/clans/[slug]">) {
   return (
-    <Suspense fallback={<div className="shimmer-skeleton h-64 rounded-lg border border-hairline" />}>
+    <Suspense fallback={<PageHeroSkeleton />}>
       <ClanDetail params={params} />
     </Suspense>
   );

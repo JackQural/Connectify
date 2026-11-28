@@ -1,122 +1,108 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowUpRightIcon, LogOutIcon, PencilIcon } from "lucide-react";
+import { pages } from "@/config/pages";
 import { clansOf } from "@/core/clans";
 import { getProfilePicks } from "@/core/profiles";
+import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
+import { PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
-import { ArrowRightIcon, ClansIcon, EditIcon } from "@/components/icons";
+import { buttonVariants } from "@/ui/button";
+import { cn } from "@/ui/cn";
+import { Avatar } from "../clans/avatar";
 
-async function ProfileCard() {
+export const metadata: Metadata = { title: "Your profile" };
+
+async function Profile() {
   const user = await requireUser("/profile");
   const db = await getDb();
   const [clans, picks] = await Promise.all([clansOf(db, user.id), getProfilePicks(db, user.id)]);
+  const copy = pages.profile;
 
   return (
-    <div className="animate-atelier-in space-y-6">
-      {/* Identity Header */}
-      <header className="editorial-card editorial-grid-bg flex flex-wrap items-center justify-between gap-4 rounded-lg p-6">
-        <div className="flex items-center gap-4">
-          {user.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element -- avatars come from many provider hosts
-            <img src={user.avatarUrl} alt="" className="h-16 w-16 rounded-full border border-hairline object-cover" />
-          ) : (
-            <div
-              aria-hidden
-              className="flex h-16 w-16 items-center justify-center rounded-full border border-primary-border bg-primary-soft font-mono text-2xl font-bold text-primary"
-            >
-              {user.name.charAt(0).toUpperCase()}
-            </div>
-          )}
-          <div>
-            <span className="inline-block rounded border border-emerald-border bg-emerald-soft px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-signal">
-              Active Member
-            </span>
-            <h1 className="mt-1 font-headline text-2xl font-bold tracking-tight text-ink">{user.name}</h1>
-            {user.email && <p className="font-mono text-xs text-ink-subtle">{user.email}</p>}
+    <>
+      <PageHero
+        tone="night"
+        eyebrow={copy.eyebrow}
+        title={user.name}
+        description={user.email ? <p className="font-mono text-base">{user.email}</p> : undefined}
+        actions={
+          <form action="/auth/sign-out" method="post">
+            <button className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}>
+              <LogOutIcon aria-hidden="true" /> {copy.signOut}
+            </button>
+          </form>
+        }
+        aside={
+          <div className="flex lg:justify-end">
+            <Avatar name={user.name} url={user.avatarUrl} size="xl" className="-rotate-6 shadow-[0_20px_60px_-20px_rgba(239,87,43,0.8)]" />
           </div>
-        </div>
+        }
+        sticker={{ kind: "sparkle" }}
+      />
 
-        <form action="/auth/sign-out" method="post">
-          <button className="tactile-btn rounded-md border border-hairline bg-surface px-4 py-2 text-xs font-semibold text-ink-muted hover:border-hairline-strong hover:text-ink cursor-pointer">
-            Sign out
-          </button>
-        </form>
-      </header>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Skills & Interests */}
-        <section aria-labelledby="my-picks" className="editorial-card space-y-4 rounded-lg p-5">
-          <div className="flex items-center justify-between gap-2 border-b border-hairline-subtle pb-3">
-            <h2 id="my-picks" className="font-headline text-lg font-bold text-ink">
-              Skills and interests
-            </h2>
-            <Link
-              href="/profile/edit"
-              className="tactile-btn inline-flex items-center gap-1 rounded-md border border-hairline bg-surface-low px-2.5 py-1 text-xs font-medium text-ink hover:border-primary hover:text-primary"
-            >
-              <EditIcon className="h-3 w-3" />
-              <span>Edit</span>
+      <PageBody className="grid gap-8 md:grid-cols-2 md:items-start">
+        <Panel aria-labelledby="my-picks">
+          <div className="flex items-center justify-between gap-3">
+            <SectionHeading id="my-picks">{copy.picksTitle}</SectionHeading>
+            <Link href="/profile/edit" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              <PencilIcon aria-hidden="true" /> {copy.edit}
             </Link>
           </div>
-          <PickList label="Skills" names={picks.skills.map((s) => s.name)} />
-          <PickList label="Interests" names={picks.interests.map((i) => i.name)} />
-        </section>
+          <div className="mt-6 grid gap-6">
+            <PickList label="Skills" names={picks.skills.map((s) => s.name)} tone="bg-brand text-white" />
+            <PickList label="Interests" names={picks.interests.map((i) => i.name)} tone="bg-glow text-white" />
+          </div>
+        </Panel>
 
-        {/* Clans */}
-        <section aria-labelledby="my-clans" className="editorial-card space-y-4 rounded-lg p-5">
-          <div className="flex items-center justify-between gap-2 border-b border-hairline-subtle pb-3">
-            <h2 id="my-clans" className="flex items-center gap-1.5 font-headline text-lg font-bold text-ink">
-              <ClansIcon className="h-4 w-4 text-primary" />
-              Your Clans
-            </h2>
-            <span className="rounded border border-hairline bg-surface-low px-1.5 py-0.5 font-mono text-[10px] font-semibold text-ink-muted">
-              {clans.length}
-            </span>
+        <Panel aria-labelledby="my-clans">
+          <div className="flex items-center justify-between gap-3">
+            <SectionHeading id="my-clans">{copy.clansTitle}</SectionHeading>
+            <span className="flex size-9 items-center justify-center rounded-full bg-muted font-display font-black tabular-nums">{clans.length}</span>
           </div>
           {clans.length === 0 ? (
-            <p className="text-xs leading-relaxed text-ink-muted">
-              {"You're not in a Clan yet. "}
-              <Link href="/clans" className="font-semibold text-primary underline underline-offset-4">
-                Find one or start your own.
+            <p className="mt-5 text-[15px] text-muted-foreground">
+              {copy.noClans}{" "}
+              <Link href="/clans" className="font-medium text-foreground underline decoration-brand/50 underline-offset-4 hover:decoration-brand">
+                {copy.findClan}
               </Link>
             </p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="mt-5 grid gap-2">
               {clans.map((c) => (
                 <li key={c.id}>
                   <Link
                     href={`/clans/${c.slug}`}
-                    className="flex items-center justify-between rounded-md border border-hairline bg-surface-low px-3.5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-primary hover:text-primary"
+                    className="group flex items-center justify-between gap-3 rounded-2xl bg-muted/60 px-4 py-3.5 transition-colors hover:bg-muted"
                   >
-                    <span>{c.name}</span>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-normal text-ink-subtle">
-                      <span>{c.role === "owner" ? "Owner" : "Member"}</span>
-                      <ArrowRightIcon className="h-3 w-3" />
+                    <span className="font-display text-lg font-extrabold tracking-tight">{c.name}</span>
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+                      {c.role === "owner" ? "Owner" : "Member"}
+                      <ArrowUpRightIcon className="size-4 transition-transform group-hover:rotate-45" aria-hidden="true" />
                     </span>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-        </section>
-      </div>
-    </div>
+        </Panel>
+      </PageBody>
+    </>
   );
 }
 
-function PickList({ label, names }: { label: string; names: string[] }) {
+function PickList({ label, names, tone }: { label: string; names: string[]; tone: string }) {
   return (
-    <div className="space-y-1.5">
-      <span className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-subtle">{label}:</span>
+    <div className="grid gap-2.5">
+      <span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">{label}</span>
       {names.length === 0 ? (
-        <span className="text-xs text-ink-subtle">none yet</span>
+        <span className="text-[15px] text-muted-foreground">{pages.profile.none}</span>
       ) : (
-        <ul aria-label={label} className="flex flex-wrap gap-1.5">
-          {names.map((n) => (
-            <li
-              key={n}
-              className="rounded border border-hairline bg-surface-low px-2.5 py-0.5 text-xs font-medium text-ink"
-            >
+        <ul aria-label={label} className="flex flex-wrap gap-2">
+          {names.map((n, i) => (
+            <li key={n} className={cn("rounded-full px-3.5 py-1.5 text-sm font-medium", tone, i % 3 === 1 && "rotate-1", i % 3 === 2 && "-rotate-1")}>
               {n}
             </li>
           ))}
@@ -128,8 +114,8 @@ function PickList({ label, names }: { label: string; names: string[] }) {
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<div className="shimmer-skeleton h-64 rounded-lg border border-hairline" />}>
-      <ProfileCard />
+    <Suspense fallback={<PageHeroSkeleton />}>
+      <Profile />
     </Suspense>
   );
 }

@@ -4,7 +4,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { TASK_LIMITS } from "@/core/clan-rules";
 import type { Person } from "@/core/clans";
 import { TASK_STATUSES, type TaskStatus, type TaskView } from "@/core/tasks";
-import { primaryButton, secondaryButton } from "@/app/(shell)/(contained)/clans/button-styles";
+import { primaryButton, smallButton, smallPrimaryButton } from "@/app/(shell)/(contained)/clans/button-styles";
+import { cn } from "@/ui/cn";
+import { fieldControl } from "@/ui/input";
 import { boardSnapshotAction, createTaskAction, deleteTaskAction, moveTaskAction, updateTaskAction } from "@/app/(shell)/(contained)/clans/tasks-actions";
 
 /** How often the board asks for changes made by other members. */
@@ -12,25 +14,12 @@ export const BOARD_POLL_MS = 3000;
 
 const COLUMN_LABELS: Record<TaskStatus, string> = { todo: "To Do", doing: "Doing", done: "Done" };
 const COLUMN_ACCENTS: Record<TaskStatus, { container: string; dot: string; count: string }> = {
-  todo: {
-    container: "border-hairline bg-surface-low",
-    dot: "bg-ink-subtle",
-    count: "border-hairline bg-surface text-ink-muted",
-  },
-  doing: {
-    container: "border-primary-border bg-primary-soft",
-    dot: "bg-primary animate-pulse",
-    count: "border-primary-border bg-surface text-primary",
-  },
-  done: {
-    container: "border-emerald-border bg-emerald-soft",
-    dot: "bg-emerald-signal",
-    count: "border-emerald-border bg-surface text-emerald-signal",
-  },
+  todo: { container: "bg-muted/70", dot: "bg-muted-foreground", count: "bg-card text-muted-foreground" },
+  doing: { container: "bg-accent", dot: "bg-brand animate-pulse", count: "bg-brand text-white" },
+  done: { container: "bg-success-soft", dot: "bg-success", count: "bg-success text-white" },
 };
 
-const input =
-  "rounded-md border border-hairline bg-surface-low px-3 py-1.5 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none";
+const input = cn(fieldControl, "h-11 py-2");
 
 type Props = { roomId: string; returnTo: string; initial: TaskView[]; members: Person[] };
 
@@ -129,17 +118,17 @@ export function TaskBoard({ roomId, returnTo, initial, members }: Props) {
           e.preventDefault();
           add(e.currentTarget);
         }}
-        className="editorial-card flex flex-wrap items-end gap-3 rounded-lg p-4"
+        className="flex flex-wrap items-end gap-3 rounded-[28px] border border-foreground/10 bg-card p-5 shadow-[0_1px_0_rgba(0,0,0,0.04),0_18px_40px_-28px_rgba(0,0,0,0.35)] sm:p-6"
         noValidate
       >
-        <div className="min-w-48 flex-1 space-y-1">
-          <label htmlFor="new-title" className="block text-xs font-semibold uppercase tracking-wide text-ink">
+        <div className="min-w-48 flex-1 space-y-1.5">
+          <label htmlFor="new-title" className="block text-sm font-semibold">
             New task
           </label>
           <input id="new-title" name="title" maxLength={TASK_LIMITS.title.max} placeholder="What needs doing?" className={`${input} w-full`} />
         </div>
-        <div className="space-y-1">
-          <label htmlFor="new-assignee" className="block text-xs font-semibold uppercase tracking-wide text-ink">
+        <div className="space-y-1.5">
+          <label htmlFor="new-assignee" className="block text-sm font-semibold">
             Assign to
           </label>
           <AssigneeSelect id="new-assignee" members={members} />
@@ -150,12 +139,12 @@ export function TaskBoard({ roomId, returnTo, initial, members }: Props) {
       </form>
 
       {error && (
-        <p role="alert" className="rounded-md border border-danger-border bg-danger-soft px-3.5 py-2 text-xs font-medium text-danger-signal">
+        <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
           {error}
         </p>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-3">
         {TASK_STATUSES.map((status, i) => {
           const accent = COLUMN_ACCENTS[status];
           const colTasks = tasks.filter((t) => t.status === status);
@@ -180,16 +169,18 @@ export function TaskBoard({ roomId, returnTo, initial, members }: Props) {
                 const dropped = tasks.find((t) => t.id === id);
                 if (dropped) move(dropped, status);
               }}
-              className={`flex min-h-[220px] flex-col gap-3 rounded-lg border p-3.5 transition-all ${accent.container} ${
-                isOver ? "ring-2 ring-primary ring-offset-1" : ""
-              }`}
+              className={cn(
+                "flex min-h-[260px] flex-col gap-3 rounded-[24px] p-4 transition-all",
+                accent.container,
+                isOver && "ring-2 ring-brand ring-offset-2 ring-offset-background",
+              )}
             >
               <div className="flex items-center justify-between px-1">
-                <h2 id={`col-${status}`} className="flex items-center gap-2 font-headline text-sm font-bold text-ink">
+                <h2 id={`col-${status}`} className="flex items-center gap-2 font-display text-lg font-black tracking-tight">
                   <span className={`h-2 w-2 rounded-full ${accent.dot}`} />
                   <span>{COLUMN_LABELS[status]}</span>
                 </h2>
-                <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums ${accent.count}`}>
+                <span className={cn("flex size-7 items-center justify-center rounded-full font-mono text-[11px] font-bold tabular-nums", accent.count)}>
                   {colTasks.length}
                 </span>
               </div>
@@ -259,11 +250,11 @@ function TaskCard({
   onSave: (form: HTMLFormElement, done: () => void) => void;
 }) {
   const [editing, setEditing] = useState(false);
-  const small = `${secondaryButton} px-2.5 py-1 text-[11px]`;
+  const small = smallButton;
 
   if (editing) {
     return (
-      <li className="editorial-card rounded-md p-3">
+      <li className="rounded-[18px] bg-card p-3.5 shadow-sm">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -281,7 +272,7 @@ function TaskCard({
           </label>
           <AssigneeSelect id={`assignee-${task.id}`} members={members} defaultValue={task.assignee?.id ?? ""} />
           <div className="flex gap-2">
-            <button disabled={busy} className={`${primaryButton} px-3 py-1 text-xs`}>
+            <button disabled={busy} className={smallPrimaryButton}>
               Save
             </button>
             <button type="button" onClick={() => setEditing(false)} className={small}>
@@ -302,15 +293,16 @@ function TaskCard({
         onDragStart();
       }}
       onDragEnd={onDragEnd}
-      className={`editorial-card cursor-grab space-y-2.5 rounded-md p-3.5 transition-all hover:-translate-y-0.5 active:cursor-grabbing ${
-        dragging ? "scale-[0.98] border-primary opacity-50" : ""
-      }`}
+      className={cn(
+        "cursor-grab space-y-3 rounded-[18px] bg-card p-4 shadow-[0_10px_24px_-18px_rgba(0,0,0,0.45)] transition-all hover:-translate-y-0.5 active:cursor-grabbing",
+        dragging && "scale-[0.98] opacity-50 ring-2 ring-brand",
+      )}
     >
-      <p className="font-headline text-sm font-semibold leading-snug text-ink">{task.title}</p>
-      <p className="font-mono text-[11px] text-ink-subtle">
+      <p className="font-display text-[17px] leading-snug font-extrabold tracking-tight">{task.title}</p>
+      <p className="font-mono text-[11px] text-muted-foreground">
         {task.assignee ? `Assigned to ${task.assignee.name}` : "Not assigned"}
       </p>
-      <div className="flex flex-wrap gap-1.5 border-t border-hairline-subtle pt-2">
+      <div className="flex flex-wrap gap-1.5 border-t border-foreground/10 pt-3">
         {onBack && (
           <button type="button" disabled={busy} onClick={onBack} className={small} aria-label={`Move "${task.title}" back`}>
             ←

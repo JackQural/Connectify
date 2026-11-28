@@ -1,16 +1,23 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeftIcon } from "lucide-react";
+import { pages } from "@/config/pages";
 import { listAttachments } from "@/core/attachments";
 import { FILE_ERRORS } from "@/core/file-rules";
 import { getProblem } from "@/core/problems";
+import { PageBody } from "@/features/page/page-body";
+import { heroChip, PageHero } from "@/features/page/page-hero";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
-import { ArrowLeftIcon } from "@/components/icons";
+import { cn } from "@/ui/cn";
 import { deleteProblemAction, updateProblemAction } from "../../actions";
-import { ProblemForm } from "../../problem-form";
+import { formCard, ProblemForm } from "../../problem-form";
 import { AttachmentsEditor } from "./attachments-editor";
 import { DeleteButton } from "./delete-button";
+
+export const metadata: Metadata = { title: "Edit problem" };
 
 /** Upload refusals arrive as a short code in the URL; only these fixed sentences are ever shown. */
 const ATTACHMENT_ERRORS: Record<string, string> = {
@@ -26,18 +33,16 @@ async function EditForm({ params, searchParams }: PageProps<"/problems/[id]/edit
   const [problem, attachments] = await Promise.all([getProblem(db, id), listAttachments(db, id)]);
   if (!problem || problem.author.id !== user.id) notFound();
   const uploadError = typeof error === "string" && error in ATTACHMENT_ERRORS ? ATTACHMENT_ERRORS[error] : null;
+  const copy = pages.editProblem;
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <Link
-          href={`/problems/${problem.id}`}
-          className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted hover:text-primary"
-        >
-          <ArrowLeftIcon className="h-3.5 w-3.5" />
-          <span>Back to dossier</span>
-        </Link>
-      </div>
+    <div className="grid gap-8">
+      <Link
+        href={`/problems/${problem.id}`}
+        className="inline-flex w-fit items-center gap-1.5 font-medium underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+      >
+        <ArrowLeftIcon className="size-4" aria-hidden="true" /> {copy.back}
+      </Link>
       <ProblemForm
         action={updateProblemAction.bind(null, problem.id)}
         submitLabel="Save changes"
@@ -54,11 +59,11 @@ async function EditForm({ params, searchParams }: PageProps<"/problems/[id]/edit
       <AttachmentsEditor problemId={problem.id} attachments={attachments} uploadError={uploadError} />
       <form
         action={deleteProblemAction.bind(null, problem.id)}
-        className="editorial-card flex flex-wrap items-center justify-between gap-4 rounded-lg border-danger-border p-5"
+        className={cn(formCard, "flex flex-wrap items-center justify-between gap-4 ring-2 ring-destructive/30")}
       >
         <div>
-          <p className="text-sm font-semibold text-ink">Danger zone</p>
-          <p className="text-xs text-ink-muted">Permanently remove this problem and its attachments.</p>
+          <p className="font-display text-xl font-black tracking-tight">{copy.dangerTitle}</p>
+          <p className="mt-1 text-[15px] text-muted-foreground">{copy.dangerBody}</p>
         </div>
         <DeleteButton />
       </form>
@@ -67,17 +72,25 @@ async function EditForm({ params, searchParams }: PageProps<"/problems/[id]/edit
 }
 
 export default function EditProblemPage(props: PageProps<"/problems/[id]/edit">) {
+  const copy = pages.editProblem;
   return (
-    <section className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-2 border-b border-hairline pb-4">
-        <span className="inline-block rounded border border-hairline bg-surface-low px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
-          Dossier Revision
-        </span>
-        <h1 className="font-headline text-2xl font-bold tracking-tight text-ink sm:text-3xl">Edit problem</h1>
-      </header>
-      <Suspense fallback={<div className="shimmer-skeleton h-96 rounded-lg border border-hairline" />}>
-        <EditForm {...props} />
-      </Suspense>
-    </section>
+    <>
+      <PageHero
+        tone="night"
+        size="md"
+        top={
+          <Link href="/" className={heroChip}>
+            <ArrowLeftIcon className="size-3.5" aria-hidden="true" /> {pages.problem.breadcrumb}
+          </Link>
+        }
+        eyebrow={copy.eyebrow}
+        headline={copy.headline}
+      />
+      <PageBody narrow>
+        <Suspense fallback={<div className="h-[720px] animate-skeleton rounded-[28px] bg-muted" aria-hidden="true" />}>
+          <EditForm {...props} />
+        </Suspense>
+      </PageBody>
+    </>
   );
 }

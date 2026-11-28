@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { listMessages } from "@/core/rooms";
+import { PageBody } from "@/features/page/page-body";
+import { PageHeroSkeleton } from "@/features/page/page-hero";
 import { Chat } from "./chat";
 import { loadRoom, RoomHeader } from "./room-shell";
 
@@ -9,16 +11,18 @@ async function Room({ params }: { params: PageProps<"/clans/[slug]/rooms/[roomId
   const messages = (await listMessages(db, user.id, roomId)) ?? [];
 
   return (
-    <section className="space-y-4">
+    <>
       <RoomHeader room={room} base={base} current="chat" />
-      <Chat roomId={room.id} returnTo={here} initial={messages} meId={user.id} />
-    </section>
+      <PageBody className="lg:py-10">
+        <Chat roomId={room.id} returnTo={here} initial={messages} meId={user.id} />
+      </PageBody>
+    </>
   );
 }
 
 export default function RoomPage({ params }: PageProps<"/clans/[slug]/rooms/[roomId]">) {
   return (
-    <Suspense fallback={<p className="opacity-60">Loading room…</p>}>
+    <Suspense fallback={<PageHeroSkeleton size="md" />}>
       <Room params={params} />
     </Suspense>
   );

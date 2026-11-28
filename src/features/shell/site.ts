@@ -25,17 +25,19 @@ export type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
+  /** Shorter label for the floating nav pill. */
+  short?: string;
   /** Extra path prefixes that should also mark this item active. */
   matches?: string[];
   exact?: boolean;
 };
 
 export const PRIMARY_NAV: NavItem[] = [
-  { href: "/", label: "Discover", icon: CompassIcon, exact: true },
+  { href: "/", label: "Discover", icon: CompassIcon, exact: true, matches: ["/problems"] },
   { href: "/trending", label: "Trending", icon: FlameIcon },
   { href: "/validated", label: "Validated", icon: ShieldCheckIcon },
   { href: "/clans", label: "Clans", icon: UsersIcon },
-  { href: "/universe", label: "Problem Universe", icon: OrbitIcon },
+  { href: "/universe", label: "Problem Universe", short: "Universe", icon: OrbitIcon },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [

@@ -1,7 +1,14 @@
 import { Suspense } from "react";
-import { HubIcon } from "@/components/icons";
+import type { Metadata } from "next";
+import { pages } from "@/config/pages";
+import { PageHero } from "@/features/page/page-hero";
 import { safeNextPath, testAuthEnabled } from "@/server/auth-config";
+import { buttonVariants } from "@/ui/button";
+import { cn } from "@/ui/cn";
+import { Input } from "@/ui/input";
 import { signInWith } from "./actions";
+
+export const metadata: Metadata = { title: "Sign in" };
 
 const ERRORS: Record<string, string> = {
   not_configured: "Sign-in isn't set up yet. Add the Supabase keys (see docs/setup.md).",
@@ -9,8 +16,7 @@ const ERRORS: Record<string, string> = {
   missing_code: "Sign-in didn't finish. Please try again.",
 };
 
-const oauthButton =
-  "tactile-btn flex w-full items-center justify-center gap-2 rounded-md border border-hairline bg-surface-low px-4 py-2.5 text-xs font-semibold text-ink hover:border-hairline-strong hover:bg-surface-high cursor-pointer";
+const oauthButton = cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full justify-center bg-card");
 
 /** Reads ?error and ?next (request-time data, so it streams inside Suspense). */
 async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-in">["searchParams"] }) {
@@ -19,13 +25,13 @@ async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-
   const next = safeNextPath(typeof rawNext === "string" ? rawNext : null);
 
   return (
-    <div className="space-y-5">
+    <div className="grid gap-5">
       {message && (
-        <p role="alert" className="rounded-md border border-danger-border bg-danger-soft px-3.5 py-2.5 text-xs font-medium text-danger-signal">
+        <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
           {message}
         </p>
       )}
-      <div className="space-y-2.5">
+      <div className="grid gap-2.5">
         <form action={signInWith.bind(null, "google", next)}>
           <button className={oauthButton}>Continue with Google</button>
         </form>
@@ -35,20 +41,13 @@ async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-
       </div>
 
       {testAuthEnabled() && (
-        <form action="/auth/test-sign-in" method="post" className="space-y-2.5 border-t border-hairline-subtle pt-5">
+        <form action="/auth/test-sign-in" method="post" className="grid gap-2.5 border-t border-foreground/10 pt-5">
           <input type="hidden" name="next" value={next} />
-          <label className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted" htmlFor="test-name">
+          <label className="font-mono text-[11px] font-semibold tracking-wider text-muted-foreground uppercase" htmlFor="test-name">
             Test sign-in (development only)
           </label>
-          <input
-            id="test-name"
-            name="name"
-            className="w-full rounded-md border border-hairline bg-surface-low px-3 py-2 text-sm text-ink focus:border-primary focus:bg-surface focus:outline-none"
-            defaultValue="Test User"
-          />
-          <button className="tactile-btn w-full rounded-md bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary-hover cursor-pointer">
-            Test sign-in
-          </button>
+          <Input id="test-name" name="name" defaultValue="Test User" />
+          <button className={cn(buttonVariants({ variant: "brand", size: "lg" }), "w-full")}>Test sign-in</button>
         </form>
       )}
     </div>
@@ -56,20 +55,23 @@ async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-
 }
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
+  const copy = pages.signIn;
   return (
-    <section className="mx-auto max-w-md py-8">
-      <div className="editorial-card animate-atelier-in space-y-6 rounded-xl p-6 sm:p-8">
-        <div className="space-y-2 text-center">
-          <span className="mx-auto inline-flex h-10 w-10 items-center justify-center rounded-lg border border-primary-border bg-primary-soft text-primary">
-            <HubIcon className="h-5 w-5" />
-          </span>
-          <h1 className="font-headline text-2xl font-bold tracking-tight text-ink">Sign in to Connectify</h1>
-          <p className="text-xs text-ink-muted">Join the collective to validate problems and collaborate in Clans.</p>
+    <PageHero
+      tone="night"
+      eyebrow={copy.eyebrow}
+      headline={copy.headline}
+      description={copy.description}
+      className="min-h-[calc(100svh-1rem)]"
+      aside={
+        <div className="rounded-[28px] bg-card p-6 text-card-foreground shadow-[0_30px_80px_-30px_rgba(124,92,255,0.6)] sm:p-8">
+          <h2 className="font-display text-2xl font-black tracking-tight">{copy.cardTitle}</h2>
+          <p className="mt-1.5 mb-6 text-[15px] text-muted-foreground">{copy.cardBody}</p>
+          <Suspense fallback={<div className="h-36 animate-skeleton rounded-2xl bg-muted" aria-hidden="true" />}>
+            <SignInOptions searchParams={searchParams} />
+          </Suspense>
         </div>
-        <Suspense fallback={<div className="shimmer-skeleton h-36 rounded-md" />}>
-          <SignInOptions searchParams={searchParams} />
-        </Suspense>
-      </div>
-    </section>
+      }
+    />
   );
 }

@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { getClan } from "@/core/clans";
 import { listTasks } from "@/core/tasks";
+import { PageBody } from "@/features/page/page-body";
+import { PageHeroSkeleton } from "@/features/page/page-hero";
 import { loadRoom, RoomHeader } from "../room-shell";
 import { TaskBoard } from "./task-board";
 
@@ -11,16 +13,18 @@ async function Board({ params }: { params: PageProps<"/clans/[slug]/rooms/[roomI
   const members = clan ? [clan.owner, ...clan.members] : [];
 
   return (
-    <section className="space-y-4">
+    <>
       <RoomHeader room={room} base={base} current="tasks" />
-      <TaskBoard roomId={room.id} returnTo={here} initial={tasks ?? []} members={members} />
-    </section>
+      <PageBody className="lg:py-10">
+        <TaskBoard roomId={room.id} returnTo={here} initial={tasks ?? []} members={members} />
+      </PageBody>
+    </>
   );
 }
 
 export default function TasksPage({ params }: PageProps<"/clans/[slug]/rooms/[roomId]/tasks">) {
   return (
-    <Suspense fallback={<p className="opacity-60">Loading board…</p>}>
+    <Suspense fallback={<PageHeroSkeleton size="md" />}>
       <Board params={params} />
     </Suspense>
   );

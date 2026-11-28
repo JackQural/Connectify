@@ -1,98 +1,118 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import { ArrowUpRightIcon, PlusIcon, UsersRoundIcon } from "lucide-react";
+import { pages } from "@/config/pages";
 import { listClans } from "@/core/clans";
-import { getDb } from "@/server/db";
-import { ArrowRightIcon, ClansIcon, PlusIcon } from "@/components/icons";
+import { Reveal } from "@/features/landing/reveal";
+import { PageBody } from "@/features/page/page-body";
+import { PageHero } from "@/features/page/page-hero";
 import { people } from "@/features/problems/labels";
+import { getDb } from "@/server/db";
+import { Button } from "@/ui/button";
+import { cn } from "@/ui/cn";
+import { EmptyState } from "@/ui/layout";
 import { Avatar } from "./avatar";
+
+export const metadata: Metadata = { title: "Clans", description: pages.clans.description };
+
+/** Tile colours and tilts cycle so a wall of Clans reads like the landing page's tiles. */
+const TILES = [
+  "bg-brand text-[#121110] md:-rotate-1",
+  "bg-glow text-white md:rotate-1",
+  "bg-[#121110] text-[#f4efe9] md:-rotate-[0.5deg] dark:bg-card dark:ring-1 dark:ring-white/10",
+  "bg-signal text-[#121110] md:rotate-[0.75deg]",
+];
 
 async function ClanList() {
   await connection();
   const clans = await listClans(await getDb());
+  const copy = pages.clans;
   if (clans.length === 0) {
     return (
-      <div className="editorial-card editorial-grid-bg rounded-lg px-6 py-12 text-center">
-        <p className="font-headline text-base font-semibold text-ink">No Clans yet. Start the first one.</p>
-        <p className="mt-1.5 text-xs text-ink-muted">
-          Create a collaborative circle to open private Problem Rooms with live chat, tasks, and files.
-        </p>
-      </div>
+      <EmptyState
+        icon={<UsersRoundIcon />}
+        title={copy.emptyTitle}
+        description={copy.emptyBody}
+        action={
+          <Button asChild variant="brand">
+            <Link href="/clans/new">{copy.create}</Link>
+          </Button>
+        }
+      />
     );
   }
   return (
-    <ul className="grid gap-4 sm:grid-cols-2">
-      {clans.map((c, idx) => (
-        <li
-          key={c.id}
-          style={{ animationDelay: `${Math.min(idx, 6) * 25}ms` }}
-          className="editorial-card animate-atelier-in flex flex-col justify-between gap-4 rounded-lg p-5"
-        >
-          <div className="flex items-start gap-3.5">
-            <Avatar name={c.name} url={c.avatarUrl} />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-headline text-lg font-bold tracking-tight text-ink">
-                  <Link href={`/clans/${c.slug}`} className="transition-colors hover:text-primary">
-                    {c.name}
-                  </Link>
-                </h2>
-              </div>
-              <p className="mt-0.5 font-mono text-[11px] font-medium text-ink-subtle">{people(c.memberCount)}</p>
-              {c.description && <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-muted">{c.description}</p>}
+    <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {clans.map((c, i) => (
+        <Reveal as="li" key={c.id} delay={Math.min(i, 5) * 70}>
+          <article
+            className={cn(
+              "group relative flex h-full min-h-[300px] flex-col justify-between overflow-hidden rounded-[28px] p-7 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.5)] transition-all duration-500 hover:-translate-y-2 hover:rotate-0",
+              TILES[i % TILES.length],
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <Avatar name={c.name} url={c.avatarUrl} size="lg" />
+              <span className="rounded-full border border-current/20 px-3 py-1 font-mono text-[11px] tracking-wider uppercase">
+                {people(c.memberCount)}
+              </span>
             </div>
-          </div>
-          <div className="flex items-center justify-between border-t border-hairline-subtle pt-3">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-emerald-signal">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-signal" />
-              Active Circle
-            </span>
-            <Link
-              href={`/clans/${c.slug}`}
-              className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-ink-muted hover:text-primary"
-            >
-              <span>Enter</span>
-              <ArrowRightIcon className="h-3 w-3" />
-            </Link>
-          </div>
-        </li>
+            <div className="mt-10">
+              <h2 className="font-display text-[2rem] leading-[0.98] font-black tracking-tight text-balance break-words">
+                <Link href={`/clans/${c.slug}`} className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-current">
+                  {c.name}
+                </Link>
+              </h2>
+              {c.description && <p className="mt-3 line-clamp-2 text-[15px] opacity-80">{c.description}</p>}
+              <span
+                aria-hidden="true"
+                className="mt-6 flex size-12 items-center justify-center rounded-full bg-[#f4efe9] text-[#121110] transition-transform duration-500 group-hover:rotate-45"
+              >
+                <ArrowUpRightIcon className="size-5" />
+              </span>
+            </div>
+          </article>
+        </Reveal>
       ))}
     </ul>
   );
 }
 
-export default function ClansPage() {
+function ClanListSkeleton() {
   return (
-    <div className="space-y-6">
-      <section className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest">
-            <span className="inline-flex items-center gap-1 rounded border border-primary-border bg-primary-soft px-2 py-0.5 font-semibold text-primary">
-              <ClansIcon className="h-3 w-3" />
-              Collaborative Circles
-            </span>
-          </div>
-          <h1 className="font-headline text-2xl font-bold tracking-tight text-ink sm:text-4xl">Clans</h1>
-          <p className="text-sm text-ink-muted">Groups of people who solve Problems together.</p>
-        </div>
-        <Link
-          href="/clans/new"
-          className="tactile-btn inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover"
-        >
-          <PlusIcon className="h-3.5 w-3.5" />
-          <span>Create a Clan</span>
-        </Link>
-      </section>
-      <Suspense
-        fallback={
-          <div className="grid gap-4 sm:grid-cols-2" aria-hidden="true">
-            <div className="shimmer-skeleton h-36 rounded-lg border border-hairline" />
-            <div className="shimmer-skeleton h-36 rounded-lg border border-hairline" />
-          </div>
-        }
-      >
-        <ClanList />
-      </Suspense>
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+      {[0, 1, 2].map((n) => (
+        <div key={n} className="h-[300px] animate-skeleton rounded-[28px] bg-muted" />
+      ))}
     </div>
+  );
+}
+
+export default function ClansPage() {
+  const copy = pages.clans;
+  return (
+    <>
+      <PageHero
+        tone="brand"
+        eyebrow={copy.eyebrow}
+        headline={copy.headline}
+        description={copy.description}
+        sticker={{ kind: "smiley" }}
+        actions={
+          <Button asChild size="lg" className="h-14 bg-[#121110] px-8 text-[17px] text-[#f4efe9] hover:bg-[#121110]/85">
+            <Link href="/clans/new">
+              <PlusIcon /> {copy.create}
+            </Link>
+          </Button>
+        }
+      />
+      <PageBody>
+        <Suspense fallback={<ClanListSkeleton />}>
+          <ClanList />
+        </Suspense>
+      </PageBody>
+    </>
   );
 }

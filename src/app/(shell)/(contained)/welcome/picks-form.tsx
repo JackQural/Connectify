@@ -1,7 +1,11 @@
 "use client";
 
 import { useActionState } from "react";
+import { ArrowUpRightIcon, CheckIcon } from "lucide-react";
 import type { PickOption, PickOptions } from "@/core/profiles";
+import { formCard } from "@/app/(shell)/(contained)/problems/problem-form";
+import { buttonVariants } from "@/ui/button";
+import { cn } from "@/ui/cn";
 import type { PicksFormState } from "./actions";
 
 type Props = {
@@ -21,7 +25,7 @@ export function PicksForm({ action, options, initial, submitLabel }: Props) {
 
   return (
     // A new key per attempt re-creates the form with what was ticked, since React resets forms after actions.
-    <form key={state.attempt} action={run} className="editorial-card space-y-8 rounded-lg p-5 sm:p-6" noValidate>
+    <form key={state.attempt} action={run} className={cn(formCard, "gap-10")} noValidate>
       <PickGroup
         name="skillIds"
         legend="Your skills"
@@ -38,12 +42,9 @@ export function PicksForm({ action, options, initial, submitLabel }: Props) {
         checked={state.interestIds}
         error={state.errors.interests}
       />
-      <div className="border-t border-hairline-subtle pt-4">
-        <button
-          disabled={pending}
-          className="tactile-btn inline-flex items-center justify-center rounded-md bg-primary px-6 py-2.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover disabled:opacity-60"
-        >
-          {pending ? "Saving…" : submitLabel}
+      <div className="border-t border-foreground/10 pt-6">
+        <button disabled={pending} className={cn(buttonVariants({ variant: "brand", size: "lg" }), "h-14 px-8 text-[17px]")}>
+          {pending ? "Saving…" : submitLabel} <ArrowUpRightIcon aria-hidden="true" />
         </button>
       </div>
     </form>
@@ -67,22 +68,23 @@ function PickGroup({
 }) {
   const errorId = `${name}-error`;
   return (
-    <fieldset className="space-y-3" aria-describedby={error ? errorId : undefined} aria-invalid={Boolean(error)}>
-      <legend className="font-headline text-lg font-bold text-ink">{legend}</legend>
-      <p className="text-xs text-ink-muted">{hint}</p>
+    <fieldset className="grid gap-4" aria-describedby={error ? errorId : undefined} aria-invalid={Boolean(error)}>
+      <legend className="mb-3 font-display text-[clamp(1.6rem,3vw,2.2rem)] leading-none font-black tracking-tight lowercase">{legend}</legend>
+      <p className="text-[15px] text-muted-foreground">{hint}</p>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <label
             key={o.id}
-            className="tactile-btn cursor-pointer select-none rounded-md border border-hairline bg-surface-low px-3 py-1.5 text-xs font-medium text-ink-muted transition-all hover:border-hairline-strong hover:text-ink has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:checked]:shadow-xs"
+            className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-foreground/15 px-4 py-2 text-[15px] font-medium transition-all select-none hover:border-foreground/40 has-[:checked]:-rotate-1 has-[:checked]:border-transparent has-[:checked]:bg-brand has-[:checked]:text-white has-[:checked]:shadow-[0_10px_24px_-12px_rgba(239,87,43,0.9)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
           >
             <input type="checkbox" name={name} value={o.id} defaultChecked={checked.includes(o.id)} className="sr-only" />
+            <CheckIcon className="hidden size-4 group-has-[:checked]:block" aria-hidden="true" />
             {o.name}
           </label>
         ))}
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-xs font-medium text-danger-signal">
+        <p id={errorId} role="alert" className="text-sm font-medium text-destructive">
           {error}
         </p>
       )}
