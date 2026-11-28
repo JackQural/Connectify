@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRightIcon, ChevronDownIcon, ClockIcon, FlameIcon, InboxIcon, OrbitIcon, ShieldCheckIcon, UsersIcon } from "lucide-react";
+import { ArrowRightIcon, ChevronDownIcon, ClockIcon, FlameIcon, InboxIcon, OrbitIcon, ShieldCheckIcon, SparklesIcon, UsersIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import type { FeedPage } from "@/core/problems";
 import { Reveal } from "@/features/landing/reveal";
@@ -10,6 +10,7 @@ import { EmptyState } from "@/ui/layout";
 import { ProblemCard, ProblemCardSkeleton } from "@/features/problems/problem-card";
 
 const TABS = [
+  { id: "for-you", label: "For you", href: "/for-you", icon: SparklesIcon },
   { id: "latest", label: "Latest", href: "/", icon: ClockIcon },
   { id: "trending", label: "Trending", href: "/trending", icon: FlameIcon },
   { id: "validated", label: "Validated", href: "/validated", icon: ShieldCheckIcon },
@@ -23,7 +24,7 @@ export function FeedTabs({ current, className, tone = "light" }: { current: Feed
     <nav
       aria-label="Feed"
       className={cn(
-        "inline-flex items-center gap-1 rounded-full p-1",
+        "inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full p-1",
         tone === "light" ? "bg-muted" : "border border-white/15 bg-white/10 backdrop-blur",
         className,
       )}
@@ -37,7 +38,7 @@ export function FeedTabs({ current, className, tone = "light" }: { current: Feed
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors",
+              "inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4",
               tone === "light" &&
                 (active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"),
               tone === "dark" && (active ? "bg-[#f4efe9] text-[#121110]" : "text-[#f4efe9]/75 hover:text-white"),

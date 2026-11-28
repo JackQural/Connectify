@@ -4,9 +4,11 @@ import Link from "next/link";
 import { ArrowUpRightIcon, LogOutIcon, PencilIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import { clansOf } from "@/core/clans";
+import { getFollowInfo, problemsByAuthor, problemsFacedBy } from "@/core/follows";
 import { getProfilePicks } from "@/core/profiles";
 import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
 import { PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
+import { PeopleList, ProblemSection, TagChips } from "@/features/people/person-sections";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { buttonVariants } from "@/ui/button";
@@ -18,8 +20,15 @@ export const metadata: Metadata = { title: "Your profile" };
 async function Profile() {
   const user = await requireUser("/profile");
   const db = await getDb();
-  const [clans, picks] = await Promise.all([clansOf(db, user.id), getProfilePicks(db, user.id)]);
+  const [clans, picks, follow, posted, faced] = await Promise.all([
+    clansOf(db, user.id),
+    getProfilePicks(db, user.id),
+    getFollowInfo(db, user.id),
+    problemsByAuthor(db, user.id),
+    problemsFacedBy(db, user.id),
+  ]);
   const copy = pages.profile;
+  const person = pages.person;
 
   return (
     <>
@@ -27,7 +36,14 @@ async function Profile() {
         tone="night"
         eyebrow={copy.eyebrow}
         title={user.name}
-        description={user.email ? <p className="font-mono text-base">{user.email}</p> : undefined}
+        description={
+          <>
+            {user.email && <p className="font-mono text-base">{user.email}</p>}
+            <p className="mt-2 font-mono text-sm tracking-wide uppercase opacity-80">
+              {person.followers(follow.followers.length)} · {person.followingCount(follow.following.length)}
+            </p>
+          </>
+        }
         actions={
           <form action="/auth/sign-out" method="post">
             <button className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}>
@@ -87,6 +103,18 @@ async function Profile() {
               ))}
             </ul>
           )}
+        </Panel>
+      </PageBody>
+
+      <PageBody className="grid gap-10 pt-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:pt-0">
+        <div className="grid min-w-0 gap-14">
+          <ProblemSection id="my-posted" title={person.posted} problems={posted} empty={person.noPosted} />
+          <ProblemSection id="my-faces" title={person.faces} problems={faced} empty={person.noFaces} />
+        </div>
+        <Panel as="aside" className="grid gap-7 lg:sticky lg:top-24">
+          <PeopleList id="my-followers" title={person.followersTitle} people={follow.followers} empty={person.nobody} />
+          <PeopleList id="my-following" title={person.followingTitle} people={follow.following} empty={person.nobody} />
+          <TagChips id="my-tags" title={person.tagsTitle} tags={follow.tags} empty={person.nobody} />
         </Panel>
       </PageBody>
     </>

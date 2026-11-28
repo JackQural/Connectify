@@ -166,6 +166,44 @@ export const pages = {
     findClan: "Find one or start your own.",
   },
 
+  person: {
+    eyebrow: "Member",
+    follow: "Follow",
+    following: "Following",
+    unfollow: "Unfollow",
+    followers: (n: number) => (n === 1 ? "1 follower" : `${n} followers`),
+    followingCount: (n: number) => `${n} following`,
+    posted: "Problems posted",
+    noPosted: "No problems posted yet.",
+    faces: "Problems they face",
+    noFaces: "Hasn't said “I face this too” yet.",
+    clans: "Clans",
+    noClans: "Not in a Clan yet.",
+    followersTitle: "Followers",
+    followingTitle: "Following",
+    tagsTitle: "Tags followed",
+    nobody: "Nobody yet.",
+    signInToFollow: "Sign in to follow",
+  },
+
+  tag: {
+    eyebrow: "Tag",
+    follow: "Follow tag",
+    following: "Following tag",
+    description: (n: number) => (n === 1 ? "1 problem with this tag." : `${n} problems with this tag.`),
+    followHint: "Follow it to see new problems with this tag first in your For-you feed.",
+  },
+
+  forYou: {
+    eyebrow: "For you",
+    headline: { plain: "picked", accent: "for you.", label: "For you" } satisfies Headline,
+    description: "Problems from people and tags you follow first, then ones that match your skills and interests.",
+    signedOut: "Sign in to get a feed picked for you.",
+    signIn: "Sign in",
+    empty: "Nothing new for you yet. Follow people and tags to fill this feed.",
+    reasons: { following: "You follow the author", tag: "A tag you follow", interest: "Matches your interests", skill: "Matches your skills" },
+  },
+
   profileEdit: {
     eyebrow: "Profile",
     headline: { plain: "skills &", accent: "interests.", label: "Your skills and interests" } satisfies Headline,

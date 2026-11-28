@@ -11,14 +11,16 @@ export function TagList({ tags, className, tone = "light" }: { tags: string[]; c
   return (
     <ul className={cn("flex flex-wrap gap-1.5", className)} aria-label="Problem tags">
       {tags.map((t) => (
-        <li
-          key={t}
-          className={cn(
-            "rounded-full px-2.5 py-1 font-mono text-[11px] font-medium",
-            tone === "light" ? "bg-muted text-muted-foreground" : "border border-current/20 bg-current/5",
-          )}
-        >
-          #{t}
+        <li key={t} className="relative z-10">
+          <Link
+            href={`/tags/${t}`}
+            className={cn(
+              "inline-flex rounded-full px-2.5 py-1 font-mono text-[11px] font-medium transition-colors",
+              tone === "light" ? "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground" : "border border-current/20 bg-current/5 hover:bg-current/15",
+            )}
+          >
+            #{t}
+          </Link>
         </li>
       ))}
     </ul>
@@ -42,10 +44,13 @@ export function ProblemMeta({ problem, className, tone = "light" }: { problem: P
         className,
       )}
     >
-      <span className={cn("inline-flex items-center gap-2 font-medium", tone === "light" && "text-foreground")}>
+      <Link
+        href={`/people/${problem.author.id}`}
+        className={cn("relative z-10 inline-flex items-center gap-2 font-medium hover:underline", tone === "light" && "text-foreground")}
+      >
         <Avatar src={problem.author.avatarUrl} name={problem.author.name} size="xs" />
         {problem.author.name}
-      </span>
+      </Link>
       <time dateTime={problem.createdAt.toISOString()} title={formatDate(problem.createdAt)}>
         {formatAgo(problem.createdAt)}
       </time>
