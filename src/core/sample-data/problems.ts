@@ -6,6 +6,45 @@ export const SAMPLE_PEOPLE = [
   "Imran Khan", "Lakshmi Reddy", "Vikram Joshi", "Sneha Patil", "Joseph Mathew", "Divya Menon", "Rohan Gupta",
 ] as const;
 
+/**
+ * Where each sample Problem happens, by title. Problems not listed are pinned to a city, taken in
+ * turn from SAMPLE_CITIES, so the Earth view has something in many places.
+ */
+export const SAMPLE_LOCATIONS: Record<string, { reach: "everywhere" } | { reach: "country"; country: string } | { reach: "place"; place: string }> = {
+  "Bus tracking app shows wrong arrival times": { reach: "everywhere" },
+  "Lab reports are only given on paper": { reach: "everywhere" },
+  "Elderly parents alone during the day": { reach: "everywhere" },
+  "Gig workers lose pay when the app goes down": { reach: "everywhere" },
+  "Interview calls ask for experience freshers can't have": { reach: "everywhere" },
+  "Job scams on WhatsApp": { reach: "everywhere" },
+  "Phone repair shops swap original parts": { reach: "everywhere" },
+  "Unclear weather forecasts for sowing": { reach: "everywhere" },
+  "Scholarship money arrives after the semester ends": { reach: "country", country: "IN" },
+  "GST filing is too confusing for tiny businesses": { reach: "country", country: "IN" },
+  "Ration card update takes six months": { reach: "country", country: "IN" },
+  "Aadhaar address change rejected again and again": { reach: "country", country: "IN" },
+  "Elderly people can't use UPI safely": { reach: "country", country: "IN" },
+  "Crop insurance claims never get paid": { reach: "country", country: "IN" },
+  "Anganwadi meals stopped for weeks": { reach: "country", country: "IN" },
+  "Power cuts every evening without notice": { reach: "country", country: "PK" },
+  "Small shops can't accept card payments": { reach: "country", country: "BD" },
+  "Farm labour shortage at harvest": { reach: "country", country: "NP" },
+  "Plastic burning at the dump yard": { reach: "place", place: "dhaka" },
+  "Drains overflow every monsoon": { reach: "place", place: "mumbai" },
+  "Lake is filling with sewage": { reach: "place", place: "bengaluru" },
+  "Women don't feel safe on the last train": { reach: "place", place: "delhi" },
+  "Construction dust chokes our street": { reach: "place", place: "lagos" },
+  "Rent agreements favour the owner": { reach: "place", place: "nairobi" },
+  "Building has no fire exit": { reach: "place", place: "jakarta" },
+  "Night buses skip our stop after 9pm": { reach: "place", place: "chennai" },
+};
+
+export const SAMPLE_CITIES = [
+  "hyderabad", "pune", "kolkata", "jaipur", "kochi", "lucknow", "coimbatore", "patna", "ahmedabad", "madurai",
+  "bhopal", "guwahati", "nagpur", "varanasi", "colombo", "kathmandu", "karachi", "manila", "bangkok", "sao-paulo",
+  "mexico-city", "cairo", "london", "new-york",
+];
+
 type Sample = [title: string, description: string, who: string, workaround: string | null, frequency: Frequency, impact: Impact, tags: string[]];
 
 /** Realistic Problems for private testing. Short, specific, in the voice of the person who has them. */

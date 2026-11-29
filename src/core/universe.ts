@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { schema, type Db } from "./db";
+import { locationLabel, toLocation, type Reach } from "./places";
 
 /**
  * The Problem Universe: everything public about the newest Problems, as one network.
@@ -96,4 +97,66 @@ export async function getUniverseGraph(db: Db, options: { limit?: number } = {})
   }
 
   return { nodes: [...nodes.values()], links };
+}
+
+/**
+ * The Earth view of the Universe: the same newest Problems, each placed where it happens.
+ * "everywhere" Problems connect to every country; "country" ones to their country; "place" ones
+ * are pinned to their city. Problems that share a tag are linked on the client.
+ */
+export type EarthProblem = {
+  id: string;
+  title: string;
+  href: string;
+  facingCount: number;
+  reach: Reach;
+  /** ISO 3166-1 numeric code of the country (the world map's shape id), or null for everywhere. */
+  countryNum: string | null;
+  /** "Everywhere", "India", or "Chennai, India". */
+  where: string;
+  /** Map position: the city for a place, the country's centre for a country, null for everywhere. */
+  lat: number | null;
+  lng: number | null;
+  tags: string[];
+};
+
+export async function getEarthProblems(db: Db, options: { limit?: number } = {}): Promise<EarthProblem[]> {
+  const { problems, problemTags, tags, contributions } = schema;
+  const rows = await db
+    .select({ id: problems.id, title: problems.title, reach: problems.reach, country: problems.country, place: problems.place })
+    .from(problems)
+    .where(isNull(problems.hiddenAt))
+    .orderBy(desc(problems.createdAt), desc(problems.id))
+    .limit(options.limit ?? UNIVERSE_DEFAULT_LIMIT);
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const [tagRows, facingRows] = await Promise.all([
+    db
+      .select({ problemId: problemTags.problemId, name: tags.name })
+      .from(problemTags)
+      .innerJoin(tags, eq(tags.id, problemTags.tagId))
+      .where(inArray(problemTags.problemId, ids)),
+    db.select({ problemId: contributions.problemId }).from(contributions).where(inArray(contributions.problemId, ids)),
+  ]);
+  const tagsOf = new Map<string, string[]>();
+  for (const t of tagRows) tagsOf.set(t.problemId, [...(tagsOf.get(t.problemId) ?? []), t.name]);
+  const facing = new Map<string, number>();
+  for (const f of facingRows) facing.set(f.problemId, (facing.get(f.problemId) ?? 0) + 1);
+
+  return rows.map((r) => {
+    const loc = toLocation(r.reach, r.country, r.place);
+    const point = loc.place ?? loc.country;
+    return {
+      id: r.id,
+      title: r.title,
+      href: `/problems/${r.id}`,
+      facingCount: facing.get(r.id) ?? 0,
+      reach: loc.reach,
+      countryNum: loc.country?.num ?? null,
+      where: locationLabel(loc),
+      lat: point?.lat ?? null,
+      lng: point?.lng ?? null,
+      tags: (tagsOf.get(r.id) ?? []).sort(),
+    };
+  });
 }

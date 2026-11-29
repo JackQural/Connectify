@@ -23,6 +23,9 @@ function readForm(formData: FormData): { input: ProblemInput; values: Record<str
     frequency: get("frequency"),
     impact: get("impact"),
     tags: get("tags"),
+    reach: get("reach"),
+    country: get("country"),
+    place: get("place"),
   };
   return {
     values,

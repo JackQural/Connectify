@@ -54,6 +54,9 @@ async function EditForm({ params, searchParams }: PageProps<"/problems/[id]/edit
           frequency: problem.frequency,
           impact: problem.impact,
           tags: problem.tags.join(", "),
+          reach: problem.location.reach,
+          country: problem.location.country?.code ?? "",
+          place: problem.location.place?.id ?? "",
         }}
       />
       <AttachmentsEditor problemId={problem.id} attachments={attachments} uploadError={uploadError} />

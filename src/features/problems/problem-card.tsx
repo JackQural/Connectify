@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ActivityIcon, ArrowUpRightIcon, RepeatIcon, StarIcon, UsersIcon, ZapIcon } from "lucide-react";
+import { ActivityIcon, ArrowUpRightIcon, GlobeIcon, MapPinIcon, RepeatIcon, StarIcon, UsersIcon, ZapIcon } from "lucide-react";
+import { locationLabel } from "@/core/places";
 import type { Impact } from "@/core/problem-rules";
 import type { ProblemStatus, ProblemView } from "@/core/problems";
 import { Avatar } from "@/ui/avatar";
@@ -54,6 +55,14 @@ export function ProblemMeta({ problem, className, tone = "light" }: { problem: P
       <time dateTime={problem.createdAt.toISOString()} title={formatDate(problem.createdAt)}>
         {formatAgo(problem.createdAt)}
       </time>
+      <span className="inline-flex items-center gap-1">
+        {problem.location.reach === "everywhere" ? (
+          <GlobeIcon className="size-3.5" aria-hidden="true" />
+        ) : (
+          <MapPinIcon className="size-3.5" aria-hidden="true" />
+        )}
+        {locationLabel(problem.location)}
+      </span>
       <span className="inline-flex items-center gap-1">
         <RepeatIcon className="size-3.5" aria-hidden="true" />
         {FREQUENCY_LABELS[problem.frequency]}

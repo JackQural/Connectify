@@ -4,6 +4,7 @@ import { FREQUENCIES, IMPACTS, LIMITS, type Frequency, type Impact } from "./pro
 import { getSettings, type Settings } from "./settings";
 import { facingCounts, validatedProblemIds } from "./validation";
 import { isUuid } from "./ids";
+import { checkLocation, toLocation, type ProblemLocation } from "./places";
 import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 import { solvedProblemIds } from "./solutions";
 
@@ -16,6 +17,12 @@ export type ProblemInput = {
   frequency: Frequency;
   impact: Impact;
   tags: string[];
+  /** Where it happens. Missing means everywhere. */
+  reach?: string | null;
+  /** ISO country code, for reach "country". */
+  country?: string | null;
+  /** Place id, for reach "place". */
+  place?: string | null;
 };
 
 export type ProblemView = {
@@ -27,6 +34,7 @@ export type ProblemView = {
   frequency: Frequency;
   impact: Impact;
   tags: string[];
+  location: ProblemLocation;
   author: { id: string; name: string; avatarUrl: string | null };
   /** People (not the author) who clicked "I face this too". */
   facingCount: number;
@@ -59,7 +67,10 @@ export function normaliseTag(raw: string): string {
     .replace(/^-|-$/g, "");
 }
 
-type CleanInput = Omit<ProblemInput, "workaround"> & { workaround: string | null };
+type CleanInput = Omit<ProblemInput, "workaround" | "reach" | "country" | "place"> & {
+  workaround: string | null;
+  location: { reach: ProblemLocation["reach"]; country: string | null; place: string | null };
+};
 
 /** Trims and normalises the input and collects every error, so the form can show them all at once. */
 function validate(input: ProblemInput): { ok: true; value: CleanInput } | { ok: false; errors: Record<string, string> } {
@@ -94,10 +105,13 @@ function validate(input: ProblemInput): { ok: true; value: CleanInput } | { ok: 
   else if (tags.some((t) => t.length < LIMITS.tag.min || t.length > LIMITS.tag.max))
     errors.tags = `Each tag needs ${LIMITS.tag.min}–${LIMITS.tag.max} characters.`;
 
-  if (Object.keys(errors).length) return { ok: false, errors };
+  const location = checkLocation(input);
+  if (!location.ok) errors.location = location.error;
+
+  if (Object.keys(errors).length || !location.ok) return { ok: false, errors };
   return {
     ok: true,
-    value: { title, description, whoExperiences, workaround, frequency: input.frequency, impact: input.impact, tags },
+    value: { title, description, whoExperiences, workaround, frequency: input.frequency, impact: input.impact, tags, location: location.value },
   };
 }
 
@@ -128,6 +142,7 @@ export async function createProblem(db: Db, authorId: string, raw: ProblemInput)
         workaround: input.workaround,
         frequency: input.frequency,
         impact: input.impact,
+        ...input.location,
       })
       .returning({ id: schema.problems.id });
     const tagIds = await upsertTags(tx, input.tags);
@@ -189,6 +204,7 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
         frequency: problem.frequency,
         impact: problem.impact,
         tags: (tagsByProblem.get(id) ?? []).sort(),
+        location: toLocation(problem.reach, problem.country, problem.place),
         author: { id: author.id, name: author.name, avatarUrl: author.avatarUrl },
         facingCount: facing.people,
         validated: facing.validated,
@@ -308,6 +324,7 @@ export async function updateProblem(db: Db, userId: string, problemId: string, r
         workaround: input.workaround,
         frequency: input.frequency,
         impact: input.impact,
+        ...input.location,
         updatedAt: new Date(),
       })
       .where(and(eq(schema.problems.id, problemId), eq(schema.problems.authorId, userId)))

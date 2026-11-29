@@ -4,10 +4,11 @@ import type { EmbeddingProvider } from "../embeddings";
 import { contribute } from "../contributions";
 import { recordActivity } from "../trending";
 import { createProblem } from "../problems";
+import { checkLocation } from "../places";
 import { proposeSolution, starSolution } from "../solutions";
 import { embedMissing } from "../similarity";
 import { ensureUser } from "../users";
-import { SAMPLE_PEOPLE, SAMPLE_PROBLEMS } from "./problems";
+import { SAMPLE_CITIES, SAMPLE_LOCATIONS, SAMPLE_PEOPLE, SAMPLE_PROBLEMS } from "./problems";
 
 /**
  * Sample data for private testing and launch: realistic Problems by sample people, some of them
@@ -56,10 +57,16 @@ export async function loadSampleData(db: Db, provider: EmbeddingProvider): Promi
 
   let problemsCreated = 0;
   let contributions = 0;
+  let cityTurn = 0;
   for (const [i, [title, description, whoExperiences, workaround, frequency, impact, tags]] of SAMPLE_PROBLEMS.entries()) {
-    if (existing.has(title)) continue;
+    const location = SAMPLE_LOCATIONS[title] ?? { reach: "place", place: SAMPLE_CITIES[cityTurn++ % SAMPLE_CITIES.length] };
+    if (existing.has(title)) {
+      // Sample Problems loaded before locations existed get theirs now.
+      await setSampleLocation(db, ids, title, location);
+      continue;
+    }
     const author = people[i % people.length];
-    const created = await createProblem(db, author.id, { title, description, whoExperiences, workaround, frequency, impact, tags });
+    const created = await createProblem(db, author.id, { title, description, whoExperiences, workaround, frequency, impact, tags, ...location });
     if (!created.ok) throw new Error(`Sample Problem "${title}" is invalid: ${JSON.stringify(created.errors)}`);
     problemsCreated++;
 
@@ -98,4 +105,19 @@ export async function removeSampleData(db: Db): Promise<{ people: number }> {
     .where(and(like(schema.users.authId, `${SAMPLE_AUTH_PREFIX}%`)))
     .returning({ id: schema.users.id });
   return { people: removed.length };
+}
+
+/** Gives an existing sample Problem its sample location (only sample people's Problems are touched). */
+async function setSampleLocation(
+  db: Db,
+  sampleAuthorIds: string[],
+  title: string,
+  location: { reach: "everywhere" } | { reach: "country"; country: string } | { reach: "place"; place: string },
+) {
+  const checked = checkLocation(location);
+  if (!checked.ok) throw new Error(`Sample location for "${title}" is invalid: ${checked.error}`);
+  await db
+    .update(schema.problems)
+    .set(checked.value)
+    .where(and(eq(schema.problems.title, title), inArray(schema.problems.authorId, sampleAuthorIds)));
 }

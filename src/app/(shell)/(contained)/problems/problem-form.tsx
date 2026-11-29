@@ -10,6 +10,7 @@ import { buttonVariants } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { fieldControl } from "@/ui/input";
 import { similarProblemsAction, type DraftMatch, type FormState } from "./actions";
+import { LocationField } from "./location-field";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
@@ -159,6 +160,8 @@ export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicat
           </select>
         </Field>
       </div>
+
+      <LocationField initial={{ reach: v.reach, country: v.country, place: v.place }} error={e.location} inputClass={input} />
 
       <Field id="tags" label="Tags" hint="1 to 5, separated by commas. For example: transport, students" error={e.tags}>
         <input id="tags" name="tags" defaultValue={v.tags} className={input} {...errProps("tags")} />

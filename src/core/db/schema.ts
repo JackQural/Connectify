@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, vector } from "drizzle-orm/pg-core";
 import { FREQUENCIES, IMPACTS } from "../problem-rules";
+import { REACHES } from "../places";
 
 /**
  * A person using Connectify. Created on first sign-in.
@@ -28,6 +29,7 @@ export const users = pgTable("users", {
 
 export const problemFrequency = pgEnum("problem_frequency", FREQUENCIES);
 export const problemImpact = pgEnum("problem_impact", IMPACTS);
+export const problemReach = pgEnum("problem_reach", REACHES);
 
 /** A real-world problem someone experiences. Always public. */
 export const problems = pgTable(
@@ -45,6 +47,12 @@ export const problems = pgTable(
     hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
     frequency: problemFrequency("frequency").notNull(),
     impact: problemImpact("impact").notNull(),
+    /** Where it happens: everywhere, one country, or one city (see src/core/places.ts). */
+    reach: problemReach("reach").notNull().default("everywhere"),
+    /** ISO country code: the country itself (reach "country") or the place's country (reach "place"). */
+    country: text("country"),
+    /** A place id from src/core/places.ts (reach "place" only). Cities, never exact addresses. */
+    place: text("place"),
     // Millisecond precision so feed cursors (JS Dates) match rows exactly.
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),

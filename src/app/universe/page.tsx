@@ -3,23 +3,63 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowLeftIcon } from "lucide-react";
-import { getUniverseGraph } from "@/core/universe";
+import { getEarthProblems, getUniverseGraph } from "@/core/universe";
+import { EarthView } from "@/features/universe/earth-view";
 import { UniverseGraphView } from "@/features/universe/universe-graph";
+import { cn } from "@/ui/cn";
 import { getDb } from "@/server/db";
 
 export const metadata: Metadata = { title: "Problem Universe" };
 
-async function Universe() {
+type View = "network" | "earth";
+
+async function Universe({ searchParams }: { searchParams: PageProps<"/universe">["searchParams"] }) {
   await connection();
-  const graph = await getUniverseGraph(await getDb());
-  return <UniverseGraphView graph={graph} className="h-dvh w-full" />;
+  const { view: raw } = await searchParams;
+  const view: View = raw === "earth" ? "earth" : "network";
+  const db = await getDb();
+  return (
+    <>
+      {view === "earth" ? (
+        <EarthView problems={await getEarthProblems(db)} className="h-dvh w-full" />
+      ) : (
+        <UniverseGraphView graph={await getUniverseGraph(db)} alwaysDark className="h-dvh w-full" />
+      )}
+      <ViewSwitch view={view} />
+    </>
+  );
 }
 
-export default function UniversePage() {
+/** Network | Earth. Links, so each view has its own address and works without JavaScript. */
+function ViewSwitch({ view }: { view: View }) {
+  const item = (v: View, label: string, href: string) => (
+    <Link
+      href={href}
+      aria-current={view === v ? "page" : undefined}
+      className={cn(
+        "rounded-full px-4 py-1.5 text-sm font-semibold transition-colors",
+        view === v ? "bg-white text-black" : "text-white/75 hover:bg-white/10 hover:text-white",
+      )}
+    >
+      {label}
+    </Link>
+  );
   return (
-    <div className="relative h-dvh w-full bg-[#f7f9fc] dark:bg-[#02050a]">
+    <nav
+      aria-label="Universe view"
+      className="absolute top-4 left-1/2 flex -translate-x-1/2 gap-1 rounded-full border border-white/10 bg-black/55 p-1 backdrop-blur-md sm:top-5"
+    >
+      {item("network", "Network", "/universe")}
+      {item("earth", "Earth", "/universe?view=earth")}
+    </nav>
+  );
+}
+
+export default function UniversePage({ searchParams }: PageProps<"/universe">) {
+  return (
+    <div className="dark relative h-dvh w-full bg-black text-foreground">
       <Suspense fallback={<div className="grid h-dvh place-items-center text-sm text-muted-foreground">Mapping the universe…</div>}>
-        <Universe />
+        <Universe searchParams={searchParams} />
       </Suspense>
       <Link
         href="/"

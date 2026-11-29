@@ -141,6 +141,13 @@
       "when": 1795933057041,
       "tag": "0019_clan_avatar",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795943038550,
+      "tag": "0020_problem_location",
+      "breakpoints": true
     }
   ]
 }
