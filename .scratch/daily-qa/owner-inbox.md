@@ -11,4 +11,5 @@ Anything you ask for is written here by the PA and goes to the developers **befo
 | 5 | 4 | Watch what happens, visually | shipped Day 4 (live `/pulse` page + recorded sessions in `.data/qa-videos/index.html`) |
 | 6 | 4 | UI criticism, more users and developers as needed | shipped Day 4 (U29–U31, D3) |
 | 7 | 4 | A personal assistant that monitors, reports in plain language and passes my ideas to the developers | shipped Day 4 (PA role, this inbox) |
-| 8 | 4 | Users must be independent agents, each with their own mind | building — from Day 5 (`qa/browse.mjs` ready) |
+| 8 | 4 | Users must be independent agents, each with their own mind | shipped Day 5 — 15 separate AI agents, each with its own browser profile, using the app only through `qa/browse.mjs` |
+| 9 | 5 | Every post with its timeline | shipped Day 5 — Timeline section on every problem page (`src/core/timeline.ts`) + `qa/timelines.mjs` for the PA report |

@@ -62,7 +62,7 @@ export function LocationField({
       {reach === "country" && (
         <>
           <label htmlFor="country" className="sr-only">
-            Country
+            <T>Which country?</T>
           </label>
           <select id="country" name="country" defaultValue={initial.country ?? ""} className={inputClass} aria-invalid={Boolean(error)}>
             <option value="" disabled>
@@ -80,7 +80,7 @@ export function LocationField({
       {reach === "place" && (
         <>
           <label htmlFor="place" className="sr-only">
-            City or area
+            <T>Which city or area?</T>
           </label>
           <select id="place" name="place" defaultValue={initial.place ?? ""} className={inputClass} aria-invalid={Boolean(error)}>
             <option value="" disabled>

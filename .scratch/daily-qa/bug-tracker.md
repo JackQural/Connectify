@@ -45,3 +45,15 @@ Priority: P0 crash/data loss/security · P1 major feature broken · P2 UX proble
 | F4 | Filter feeds by my city / country | U8 | backlog |
 | F5 | Tamil and Hindi | U3, U6 | backlog |
 | F6 | Plain-word guide to Clan, Room, Survivor, Treasury, Precious Problem | U1, U3 | backlog |
+
+## Day 5 (independent agents)
+
+| ID | Sev | Bug | Found by | Status | Owner | Notes |
+|---|---|---|---|---|---|---|
+| B40 | P0 (test env) | Test server crashed twice ("Map maximum size exceeded") | U9, U20, U29, U30 | fixed (env) | D2 | React's dev-only async debug tracking overflows under heavy load; not in production builds. Test server now auto-restarts. |
+| B41 | P1 | Tamil/Hindi: most of the problem page stayed English (headings, Star, Survivor, Solved when, Try it) | U10, U20, U27 | fixed | D1 | ~45 new strings; problem page and solution cards wrapped. |
+| B42 | P1 (tool) | Language click "did nothing"; radio cards and welcome checkboxes timed out | U10, U12, U15, U20, U29 | fixed (tool) | D2 | Tool clicked before the page was interactive and clicked hidden inputs instead of their labels. App works for people. |
+| B43 | P2 (tool) | Fill failed on desktop problem page; signin crashed reading the page mid-redirect | U9, U21 | fixed (tool) | D2 | Fields now awaited up to 10 s. |
+| B44 | P2 | Home landing headlines not translated | U27 | open | D1 | Styled split headlines in `src/config/landing.ts`; needs a careful pass. |
+| B45 | P3 | Chennai filter lists India-wide problems, page says "India" | U12 | by design, wording open | D1 | Country-wide problems also happen in Chennai; label should say "Across India (includes Chennai)". |
+| B46 | P2 | Room chat "Message" box not fillable by the tool | U9 | to check | D2 | |

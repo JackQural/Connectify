@@ -76,6 +76,17 @@ describe("notifications are created for the right person", () => {
     await starSolution(db, meena.id, s.solutionId); // starring twice notifies once
     expect(await texts(arun)).toEqual(["Meena starred your solution to “Water tanker never comes”"]);
   });
+
+  it("someone who faces the Problem after a fix exists is invited to try it, once; the fix's author is not", async () => {
+    const s = await proposeSolution(db, arun.id, problemId, { body: "We set up a WhatsApp group with the tanker driver and it comes on time now." });
+    if (!s.ok) throw new Error("setup");
+    await contribute(db, meena.id, problemId, {});
+    expect(await texts(meena)).toEqual(["There is a fix for “Water tanker never comes”, a problem you face. Try it, and star it if it works for you."]);
+    await contribute(db, meena.id, problemId, { experience: "Same on our street, it came on Saturday." }); // editing is not new
+    expect(await texts(meena)).toHaveLength(1);
+    await contribute(db, arun.id, problemId, {}); // only their own fix exists
+    expect((await texts(arun)).filter((t) => t.includes("Try"))).toEqual([]);
+  });
 });
 
 describe("reading and preferences", () => {

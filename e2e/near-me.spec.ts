@@ -15,7 +15,7 @@ test("choose a place and see the problems that affect people there; the choice i
     await page.getByLabel("How often?").selectOption("weekly");
     await page.getByLabel("How big is the impact?").selectOption("high");
     await page.getByText("In one city or area").click();
-    await page.getByLabel("City or area", { exact: true }).selectOption(place);
+    await page.getByLabel("Which city or area?").selectOption(place);
     await page.getByRole("textbox", { name: "Tags", exact: true }).fill("local");
     await page.getByRole("button", { name: "Post problem" }).click();
     await expect(page.getByRole("heading", { name: title })).toBeVisible({ timeout: 20_000 });

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 import { schema, type Db } from "./db";
 import { LIMITS } from "./problem-rules";
@@ -85,7 +85,28 @@ export async function contribute(
     throw error;
   }
   await tellAuthor(db, { problemId, authorId: problem.authorId, title: problem.title, userId, isNew, wasValidated, settings });
+  if (isNew) await inviteToTryFixes(db, { problemId, title: problem.title, userId });
   return { ok: true };
+}
+
+/**
+ * Someone who says "I face this too" after fixes already exist is invited to try them, the same
+ * invitation earlier facers got when each fix was proposed. Their stars count as "faced" stars.
+ */
+async function inviteToTryFixes(db: Db, p: { problemId: string; title: string; userId: string }) {
+  const s = schema.solutions;
+  const [row] = await db
+    .select({ n: count() })
+    .from(s)
+    .where(and(eq(s.problemId, p.problemId), isNull(s.hiddenAt), ne(s.authorId, p.userId)));
+  const n = row?.n ?? 0;
+  if (n === 0) return;
+  await notify(db, p.userId, {
+    type: "new_solution",
+    actorId: null,
+    text: `${n === 1 ? "There is a fix" : `There are ${n} fixes`} for “${p.title}”, a problem you face. Try ${n === 1 ? "it" : "one"}, and star it if it works for you.`,
+    href: `/problems/${p.problemId}#solutions-heading`,
+  });
 }
 
 /**

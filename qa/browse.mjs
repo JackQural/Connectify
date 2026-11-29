@@ -10,6 +10,8 @@
  *   node qa/browse.mjs <persona> click "<visible name>"        click a button or link by its name (exact text first, then partial)
  *   node qa/browse.mjs <persona> fill "<field label>" "<text>" type into a field
  *   node qa/browse.mjs <persona> select "<field label>" "<option>"
+ *   node qa/browse.mjs <persona> do "fill::<label>::<text>" "select::<label>::<option>" "click::<name>"   several steps on one page
+ *                                                          (use this to fill a form AND submit it: each command reopens the page)
  *   node qa/browse.mjs <persona> press Enter|Escape|Tab
  *   node qa/browse.mjs <persona> scroll down|up
  *   node qa/browse.mjs <persona> back
@@ -58,6 +60,8 @@ const ctx = await chromium.launchPersistentContext(path.join(profile, "browser")
   colorScheme: saved["--dark"] ? "dark" : "light",
   reducedMotion: "reduce", // skip the intro animation on every command
 });
+// Session cookies (like the sign-in) end when a browser closes; keep them between commands, as if it stayed open.
+if (saved.cookies?.length) await ctx.addCookies(saved.cookies);
 const page = ctx.pages()[0] ?? (await ctx.newPage());
 page.setDefaultTimeout(20000);
 const problems = [];
@@ -72,8 +76,37 @@ if (saved["--slow3g"]) {
   await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 300, downloadThroughput: (750 * 1024) / 8, uploadThroughput: (250 * 1024) / 8 });
 }
 
+/** "/notifications", "notifications", or a path Git Bash mangled into "C:/Program Files/Git/notifications". */
+function appPath(raw) {
+  let u = String(raw ?? "/").split("\\").join("/");
+  const mangled = u.match(/^[A-Za-z]:\/.*?\/Git(\/.*)$/);
+  if (mangled) u = mangled[1];
+  if (u.startsWith("http")) return u;
+  return BASE + (u.startsWith("/") ? u : `/${u}`);
+}
 async function open(url) {
-  await page.goto(url.startsWith("http") ? url : BASE + url, { waitUntil: "domcontentloaded" });
+  try {
+    await page.goto(appPath(url), { waitUntil: "domcontentloaded" });
+  } catch (e) {
+    // The app sometimes moves on by itself (a redirect after load); that is not a failure.
+    if (!/ERR_ABORTED|interrupted by another navigation/.test(e.message)) throw e;
+    await page.waitForLoadState("domcontentloaded").catch(() => {});
+  }
+  // Wait until the page is interactive (scripts loaded), like a person waiting for it to settle.
+  await page.waitForLoadState("load", { timeout: 20000 }).catch(() => {});
+  await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+  // Tamil/Hindi text switches in once the page is interactive; give slow phones a moment.
+  if (await page.evaluate(() => (document.documentElement.dataset.lang ?? "en") !== "en").catch(() => false)) await page.waitForTimeout(3000);
+}
+
+/** Click like a person: radios and checkboxes styled as cards are picked by clicking their label. */
+async function press(el) {
+  const kind = await el.evaluate((e) => (e.tagName === "INPUT" ? e.type : "")).catch(() => "");
+  if (kind === "radio" || kind === "checkbox") await el.evaluate((e) => (e.closest("label") ?? e).click());
+  else {
+    await el.scrollIntoViewIfNeeded().catch(() => {});
+    await el.click();
+  }
 }
 
 /** Find something clickable by its visible name: buttons, links, tabs, options, then any text. */
@@ -91,10 +124,17 @@ async function clickable(name) {
   throw new Error(`nothing visible called "${name}"`);
 }
 async function field(label) {
-  const byLabel = page.getByLabel(label, { exact: false }).filter({ visible: true });
-  if (await byLabel.count()) return byLabel.first();
-  const byPlaceholder = page.getByPlaceholder(label, { exact: false }).filter({ visible: true });
-  if (await byPlaceholder.count()) return byPlaceholder.first();
+  // The page may still be rendering (slow network, dev server): keep looking for up to 10s.
+  for (let tries = 0; tries < 20; tries++) {
+    // Only real form controls (a list labelled "Messages" must not win over the "Message" box).
+    const byLabel = page.getByLabel(label, { exact: false }).and(page.locator("input, textarea, select, [contenteditable=true]")).filter({ visible: true });
+    if (await byLabel.count()) return byLabel.first();
+    const byPlaceholder = page.getByPlaceholder(label, { exact: false }).filter({ visible: true });
+    if (await byPlaceholder.count()) return byPlaceholder.first();
+    const byRole = page.getByRole("textbox", { name: label }).filter({ visible: true });
+    if (await byRole.count()) return byRole.first();
+    await page.waitForTimeout(500);
+  }
   throw new Error(`no field labelled "${label}"`);
 }
 
@@ -110,7 +150,7 @@ try {
       if (await page.getByRole("group", { name: "Your skills" }).count()) {
         note = "This is a new account: the welcome page asks for skills and interests. Pick some with `click`, then click Continue.";
       } else {
-        await open("/");
+        await page.waitForURL((u) => !u.pathname.startsWith("/welcome"), { timeout: 8000 }).catch(() => {});
         note = "Signed in.";
       }
       break;
@@ -121,9 +161,7 @@ try {
     case "look":
       break;
     case "click": {
-      const el = await clickable(params[0]);
-      await el.scrollIntoViewIfNeeded();
-      await el.click();
+      await press(await clickable(params[0]));
       await page.waitForTimeout(1500);
       break;
     }
@@ -146,6 +184,28 @@ try {
     case "back":
       await page.goBack();
       break;
+    case "do": {
+      // Several steps on the same page, e.g. fill a form and submit it:
+      //   do "fill::Title::Water comes at 4am" "select::How often?::Every week" "click::Post problem"
+      for (const step of params) {
+        const [verb, x, y] = step.split("::");
+        if (verb === "fill") await (await field(x)).fill(y ?? "");
+        else if (verb === "select") {
+          const f = await field(x);
+          await f.selectOption({ label: y }).catch(() => f.selectOption(y));
+        } else if (verb === "click") {
+          await press(await clickable(x));
+          await page.waitForTimeout(1200);
+        } else if (verb === "press") {
+          await page.keyboard.press(x ?? "Enter");
+          await page.waitForTimeout(1200);
+        } else if (verb === "goto") await open(x);
+        else if (verb === "wait") await page.waitForTimeout(Number(x ?? 1000));
+        else throw new Error(`unknown step "${verb}" (use fill, select, click, press, goto, wait)`);
+      }
+      await page.waitForTimeout(1500);
+      break;
+    }
     case "screenshot":
       await page.screenshot({ path: params[0] ?? path.join(profile, "screen.png"), fullPage: false });
       note = `Screenshot saved: ${params[0] ?? path.join(profile, "screen.png")}`;
@@ -176,6 +236,7 @@ const screen = await page.evaluate(() => {
   return {
     url: location.pathname + location.search,
     title: document.title,
+    lang: document.documentElement.dataset.lang || "en",
     messages: [...document.querySelectorAll("[role=alert], [role=status]")].filter(visible).map((e) => e.innerText.trim()).filter(Boolean).slice(0, 6),
     headings: [...main.querySelectorAll("h1, h2, h3")].filter(visible).map((h) => `${h.tagName}: ${h.innerText.replace(/\s+/g, " ").trim()}`).slice(0, 25),
     text: main.innerText.replace(/\n{2,}/g, "\n").trim().slice(0, 3500),
@@ -193,12 +254,13 @@ const screen = await page.evaluate(() => {
   };
 });
 saved.url = screen.url;
+saved.cookies = await ctx.cookies(BASE); // only the app's own cookies
 fs.writeFileSync(state, JSON.stringify(saved));
 await ctx.close();
 
 const out = [
   note && `>> ${note}`,
-  `PAGE ${screen.url}  —  ${screen.title}`,
+  `PAGE ${screen.url}  —  ${screen.title}  [language: ${screen.lang}]`,
   screen.messages.length && `MESSAGES: ${screen.messages.join(" | ")}`,
   problems.length && `PROBLEMS SEEN: ${problems.join(" | ")}`,
   `HEADINGS:\n  ${screen.headings.join("\n  ")}`,

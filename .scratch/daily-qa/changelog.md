@@ -60,3 +60,10 @@
 **Tests**
 - Browser tests no longer pick up `.env.local` (`playwright.config.ts`); join-request steps wait for the save (`e2e/room-tools.spec.ts`, `e2e/rooms.spec.ts`); the post test checks the new note and clean address (`e2e/problems.spec.ts`).
 - Results: 155/155 unit tests, 36/36 browser journeys, 7/7 Day 1 fixes verified, typecheck and lint clean, production build OK.
+
+## 0.1.4 — Day 5 (29 Nov 2026)
+
+- Problem Timeline on every problem page (posted, first face, first story, Validated, Clans, fixes, star milestones, Solved) — owner idea #9.
+- People who say "I face this too" after a fix exists are invited to try it (F14).
+- Tamil and Hindi across the problem page and solution cards; language picker on the welcome step (F22).
+- Post form: the country and city dropdowns have their own names ("Which country?", "Which city or area?") so screen readers and phones reach them.
