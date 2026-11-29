@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+/**
+ * The browser the QA agents use to work Connectify like real people.
+ * Each persona has its own browser profile (sign-in and settings persist between commands).
+ * Every command does one action and then prints what is on screen, so the agent can decide what to do next.
+ *
+ *   node qa/browse.mjs <persona> signin [--verified]          sign in as <persona> (test sign-in; finishes the welcome step)
+ *   node qa/browse.mjs <persona> goto </path>                  open a page
+ *   node qa/browse.mjs <persona> look                          show the current page
+ *   node qa/browse.mjs <persona> click "<visible name>"        click a button or link by its name (exact text first, then partial)
+ *   node qa/browse.mjs <persona> fill "<field label>" "<text>" type into a field
+ *   node qa/browse.mjs <persona> select "<field label>" "<option>"
+ *   node qa/browse.mjs <persona> press Enter|Escape|Tab
+ *   node qa/browse.mjs <persona> scroll down|up
+ *   node qa/browse.mjs <persona> back
+ *   node qa/browse.mjs <persona> screenshot <file.png>
+ * Options (put them after the persona): --phone --tablet --slow3g --dark --offline
+ *
+ * Talks only to the app over HTTP, like any user. Never touches the code or the database.
+ */
+import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
+
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require("@playwright/test");
+
+const BASE = process.env.QA_BASE ?? "http://localhost:3400";
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1")), "..");
+const args = process.argv.slice(2);
+const persona = args.shift();
+const flags = new Set(args.filter((a) => a.startsWith("--")));
+const rest = args.filter((a) => !a.startsWith("--"));
+const [command, ...params] = rest;
+if (!persona || !command) {
+  console.log(fs.readFileSync(new URL(import.meta.url), "utf8").split("\n").slice(2, 20).join("\n"));
+  process.exit(1);
+}
+
+const profile = path.join(ROOT, ".data", "qa-profiles", persona.replace(/[^\w\- ]/g, "_"));
+const state = path.join(profile, "state.json"); // remembers the last page, so `look` and `click` continue there
+fs.mkdirSync(profile, { recursive: true });
+const saved = fs.existsSync(state) ? JSON.parse(fs.readFileSync(state, "utf8")) : { url: "/" };
+// The device sticks to the persona once chosen.
+for (const d of ["--phone", "--tablet", "--slow3g", "--dark"]) if (flags.has(d)) saved[d] = true;
+
+const view = saved["--phone"]
+  ? { ...devices["Pixel 7"] }
+  : saved["--tablet"]
+    ? { viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+    : { viewport: { width: 1366, height: 860 } };
+delete view.defaultBrowserType;
+
+const ctx = await chromium.launchPersistentContext(path.join(profile, "browser"), {
+  channel: "msedge",
+  headless: true,
+  ...view,
+  colorScheme: saved["--dark"] ? "dark" : "light",
+  reducedMotion: "reduce", // skip the intro animation on every command
+});
+const page = ctx.pages()[0] ?? (await ctx.newPage());
+page.setDefaultTimeout(20000);
+const problems = [];
+page.on("pageerror", (e) => problems.push(`page error: ${e.message.slice(0, 160)}`));
+page.on("console", (m) => m.type() === "error" && !/favicon|DevTools|Failed to load resource/.test(m.text()) && problems.push(`console error: ${m.text().slice(0, 160)}`));
+page.on("dialog", (d) => {
+  problems.push(`dialog "${d.message()}" accepted`);
+  d.accept();
+});
+if (saved["--slow3g"]) {
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 300, downloadThroughput: (750 * 1024) / 8, uploadThroughput: (250 * 1024) / 8 });
+}
+
+async function open(url) {
+  await page.goto(url.startsWith("http") ? url : BASE + url, { waitUntil: "domcontentloaded" });
+}
+
+/** Find something clickable by its visible name: buttons, links, tabs, options, then any text. */
+async function clickable(name) {
+  for (const role of ["button", "link", "tab", "menuitem", "option", "radio", "checkbox"]) {
+    const exact = page.getByRole(role, { name, exact: true }).filter({ visible: true });
+    if (await exact.count()) return exact.first();
+  }
+  for (const role of ["button", "link"]) {
+    const loose = page.getByRole(role, { name }).filter({ visible: true });
+    if (await loose.count()) return loose.first();
+  }
+  const text = page.getByText(name, { exact: false }).filter({ visible: true });
+  if (await text.count()) return text.first();
+  throw new Error(`nothing visible called "${name}"`);
+}
+async function field(label) {
+  const byLabel = page.getByLabel(label, { exact: false }).filter({ visible: true });
+  if (await byLabel.count()) return byLabel.first();
+  const byPlaceholder = page.getByPlaceholder(label, { exact: false }).filter({ visible: true });
+  if (await byPlaceholder.count()) return byPlaceholder.first();
+  throw new Error(`no field labelled "${label}"`);
+}
+
+let note = "";
+try {
+  if (command !== "signin" && command !== "goto") await open(saved.url ?? "/");
+  switch (command) {
+    case "signin": {
+      const res = await page.request.post(`${BASE}/auth/test-sign-in`, { form: { name: persona, next: "/", verified: flags.has("--verified") ? "1" : "" }, maxRedirects: 0 });
+      if (res.status() >= 400) throw new Error(`sign-in refused (${res.status()})`);
+      await open("/welcome?next=/");
+      await page.waitForTimeout(1500);
+      if (await page.getByRole("group", { name: "Your skills" }).count()) {
+        note = "This is a new account: the welcome page asks for skills and interests. Pick some with `click`, then click Continue.";
+      } else {
+        await open("/");
+        note = "Signed in.";
+      }
+      break;
+    }
+    case "goto":
+      await open(params[0] ?? "/");
+      break;
+    case "look":
+      break;
+    case "click": {
+      const el = await clickable(params[0]);
+      await el.scrollIntoViewIfNeeded();
+      await el.click();
+      await page.waitForTimeout(1500);
+      break;
+    }
+    case "fill":
+      await (await field(params[0])).fill(params[1] ?? "");
+      break;
+    case "select": {
+      const f = await field(params[0]);
+      await f.selectOption({ label: params[1] }).catch(() => f.selectOption(params[1]));
+      await page.waitForTimeout(800);
+      break;
+    }
+    case "press":
+      await page.keyboard.press(params[0] ?? "Enter");
+      await page.waitForTimeout(1500);
+      break;
+    case "scroll":
+      await page.mouse.wheel(0, params[0] === "up" ? -900 : 900);
+      break;
+    case "back":
+      await page.goBack();
+      break;
+    case "screenshot":
+      await page.screenshot({ path: params[0] ?? path.join(profile, "screen.png"), fullPage: false });
+      note = `Screenshot saved: ${params[0] ?? path.join(profile, "screen.png")}`;
+      break;
+    default:
+      throw new Error(`unknown command "${command}"`);
+  }
+  if (flags.has("--offline")) note += " (You were offline for this action.)";
+} catch (e) {
+  note = `ACTION FAILED: ${e.message.split("\n")[0]}`;
+}
+
+// Let the page settle, then describe it the way a person would see it.
+await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
+await page.waitForTimeout(600);
+const screen = await page.evaluate(() => {
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none";
+  };
+  const name = (el) => (el.getAttribute("aria-label") || el.innerText || el.value || el.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const labelOf = (el) => {
+    const l = (el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute("aria-label") || el.getAttribute("placeholder") || el.name || "";
+    return l.replace(/\s+/g, " ").trim().slice(0, 80);
+  };
+  const main = document.querySelector("main:not([hidden])") || document.body;
+  return {
+    url: location.pathname + location.search,
+    title: document.title,
+    messages: [...document.querySelectorAll("[role=alert], [role=status]")].filter(visible).map((e) => e.innerText.trim()).filter(Boolean).slice(0, 6),
+    headings: [...main.querySelectorAll("h1, h2, h3")].filter(visible).map((h) => `${h.tagName}: ${h.innerText.replace(/\s+/g, " ").trim()}`).slice(0, 25),
+    text: main.innerText.replace(/\n{2,}/g, "\n").trim().slice(0, 3500),
+    buttons: [...new Set([...document.querySelectorAll("button, [role=button]")].filter(visible).map(name).filter(Boolean))].slice(0, 45),
+    links: [...new Set([...main.querySelectorAll("a[href]")].filter(visible).map((a) => `${name(a)} → ${a.getAttribute("href")}`))].slice(0, 45),
+    fields: [...document.querySelectorAll("input:not([type=hidden]), textarea, select")]
+      .filter(visible)
+      .map((f) => {
+        const base = `${labelOf(f)} [${f.tagName === "SELECT" ? "choose" : f.type || "text"}]`;
+        if (f.tagName === "SELECT") return `${base} = "${f.selectedOptions[0]?.text ?? ""}"; options: ${[...f.options].map((o) => o.text).slice(0, 25).join(" | ")}`;
+        if (f.type === "radio" || f.type === "checkbox") return `${base} ${f.checked ? "(selected)" : ""}`;
+        return `${base} = "${(f.value || "").slice(0, 60)}"`;
+      })
+      .slice(0, 25),
+  };
+});
+saved.url = screen.url;
+fs.writeFileSync(state, JSON.stringify(saved));
+await ctx.close();
+
+const out = [
+  note && `>> ${note}`,
+  `PAGE ${screen.url}  —  ${screen.title}`,
+  screen.messages.length && `MESSAGES: ${screen.messages.join(" | ")}`,
+  problems.length && `PROBLEMS SEEN: ${problems.join(" | ")}`,
+  `HEADINGS:\n  ${screen.headings.join("\n  ")}`,
+  `TEXT:\n${screen.text}`,
+  `BUTTONS: ${screen.buttons.join(" | ")}`,
+  `LINKS:\n  ${screen.links.join("\n  ")}`,
+  screen.fields.length && `FIELDS:\n  ${screen.fields.join("\n  ")}`,
+]
+  .filter(Boolean)
+  .join("\n");
+console.log(out);
