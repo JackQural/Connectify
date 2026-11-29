@@ -15,8 +15,11 @@ test("someone proposes a solution, becomes a Survivor, and a person who faces th
   await page.getByRole("button", { name: "Propose solution" }).click();
   await expect(page.getByText(/Describe the solution in at least/)).toBeVisible();
   await page.getByLabel("Propose a solution").fill("We filed the complaint number 4471 with the ward office and the lights were fixed in a week.");
+  // Files picked in the form upload as soon as the solution is saved.
+  await page.getByLabel(/^Files \(optional\)/).setInputFiles({ name: "complaint.txt", mimeType: "text/plain", buffer: Buffer.from("Complaint 4471") });
   await page.getByRole("button", { name: "Propose solution" }).click();
   await expect(page.getByRole("heading", { name: "1 solution" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Solutions" }).getByRole("link", { name: "complaint.txt" })).toBeVisible({ timeout: 15_000 });
   const survivors = page.getByRole("list", { name: "Survivors" });
   await expect(survivors.getByText(`Solver ${run}`)).toBeVisible();
   // You can't star your own solution.

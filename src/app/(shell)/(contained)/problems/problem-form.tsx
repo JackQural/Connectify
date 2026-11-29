@@ -210,7 +210,7 @@ function DuplicateSuggestions({ title, description }: { title: string; descripti
               target="_blank"
               className={cn(buttonVariants({ size: "sm" }), "shrink-0")}
             >
-              {copy.open} <ArrowUpRightIcon aria-hidden="true" />
+              I face this too <ArrowUpRightIcon aria-hidden="true" />
             </Link>
           </li>
         ))}

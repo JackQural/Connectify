@@ -9,8 +9,8 @@ import { getDb } from "@/server/db";
 import { getStorage } from "@/server/storage";
 import { flagSafely } from "@/server/ai";
 
-/** What the Solution form shows after a submit. */
-export type SolutionFormState = { errors: Record<string, string>; values: { body: string; links: string; clanId: string }; attempt: number };
+/** What the Solution form shows after a submit. `createdId` is set after a successful post, so the form can upload the files that were picked. */
+export type SolutionFormState = { errors: Record<string, string>; values: { body: string; links: string; clanId: string }; attempt: number; createdId?: string };
 
 export async function proposeSolutionAction(problemId: string, prev: SolutionFormState, formData: FormData): Promise<SolutionFormState> {
   const user = await requireUser(`/problems/${problemId}`);
@@ -26,7 +26,7 @@ export async function proposeSolutionAction(problemId: string, prev: SolutionFor
   const solutionId = result.solutionId;
   after(() => flagSafely(db, "solution", solutionId, `${values.body} ${values.links}`));
   refresh();
-  return { errors: {}, values: { body: "", links: "", clanId: values.clanId }, attempt: prev.attempt + 1 };
+  return { errors: {}, values: { body: "", links: "", clanId: values.clanId }, attempt: prev.attempt + 1, createdId: solutionId };
 }
 
 /** Star or unstar; refusals (own Solution, own Clan) simply leave things as they are. */

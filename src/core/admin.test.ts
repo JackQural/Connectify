@@ -3,6 +3,8 @@ import { createTestDb } from "./testing/test-db";
 import type { Db } from "./db";
 import { adminSettings, changeSetting, findPeople, isAdmin, isVerified, setRoleByEmailOrId, setVerified } from "./admin";
 import { getSettings } from "./settings";
+import { contribute } from "./contributions";
+import { createProblem, getProblem } from "./problems";
 import { ensureUser, type User } from "./users";
 
 let db: Db;
@@ -54,5 +56,15 @@ describe("admins", () => {
     expect(await changeSetting(db, admin.id, "related_min_score", 101)).toMatchObject({ ok: false });
     expect(await changeSetting(db, admin.id, "validated_min_people", 5)).toEqual({ ok: true });
     expect((await getSettings(db)).validated_min_people).toBe(5);
+  });
+
+  it("a changed threshold changes derived results at once (Validated), with no redeploy", async () => {
+    const r = await createProblem(db, plain.id, { title: "Water tanker never comes", description: "The tanker skips our street every week.", whoExperiences: "Families", frequency: "weekly", impact: "high", tags: ["water"] });
+    if (!r.ok) throw new Error("setup");
+    await contribute(db, ngo.id, r.problem.id, { experience: "Same in our lane, every Tuesday." });
+    expect((await getProblem(db, r.problem.id))?.validated).toBe(false); // 1 of 10 people
+    await changeSetting(db, admin.id, "validated_min_people", 1);
+    await changeSetting(db, admin.id, "validated_min_written", 1);
+    expect((await getProblem(db, r.problem.id))?.validated).toBe(true);
   });
 });

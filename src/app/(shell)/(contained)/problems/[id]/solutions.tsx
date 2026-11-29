@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useOptimistic, useTransition } from "react";
+import { useActionState, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowUpRightIcon, FileTextIcon, PaperclipIcon, Trash2Icon } from "lucide-react";
 import { pages } from "@/config/pages";
-import { ACCEPT_FILE_TYPES } from "@/core/file-rules";
+import { ACCEPT_FILE_TYPES, FILE_LIMITS } from "@/core/file-rules";
+import { SOLUTION_LIMITS } from "@/core/solutions";
 import type { SolutionView } from "@/core/solutions";
 import { formatDate } from "@/features/problems/labels";
 import { Avatar } from "@/ui/avatar";
@@ -157,6 +159,27 @@ export function SolutionForm({ problemId, clans, defaultClanId }: { problemId: s
     attempt: 0,
   });
   const e = state.errors;
+  // Files go to the upload route once the Solution exists (plain uploads, no action body limit).
+  const [files, setFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const uploadedFor = useRef<string | null>(null);
+  const router = useRouter();
+  useEffect(() => {
+    const id = state.createdId;
+    if (!id || uploadedFor.current === id || files.length === 0) return;
+    uploadedFor.current = id;
+    (async () => {
+      setUploading(true);
+      for (const file of files) {
+        const body = new FormData();
+        body.set("file", file);
+        await fetch(`/problems/${problemId}/solutions/${id}/files/upload`, { method: "POST", body }).catch(() => undefined);
+      }
+      setUploading(false);
+      setFiles([]);
+      router.refresh();
+    })();
+  }, [state.createdId, files, problemId, router]);
   return (
     <form key={state.attempt} action={run} id="propose" className="grid scroll-mt-28 gap-4 border-t border-foreground/10 pt-6" noValidate>
       <div className="grid gap-2">
@@ -203,9 +226,24 @@ export function SolutionForm({ problemId, clans, defaultClanId }: { problemId: s
           </div>
         )}
       </div>
+      <div className="grid gap-2">
+        <label htmlFor="solution-files" className="text-sm font-semibold">
+          Files (optional): photos, documents, up to {SOLUTION_LIMITS.files}, {FILE_LIMITS.maxBytes / 1024 / 1024} MB each
+        </label>
+        {/* No name: the files are uploaded after the Solution is saved, not sent with the text. */}
+        <input
+          id="solution-files"
+          type="file"
+          multiple
+          accept={ACCEPT_FILE_TYPES}
+          onChange={(ev) => setFiles(Array.from(ev.currentTarget.files ?? []).slice(0, SOLUTION_LIMITS.files))}
+          className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-foreground file:px-4 file:py-2 file:text-sm file:text-background"
+        />
+        {files.length > 0 && <p className="text-sm text-muted-foreground">{files.map((f) => f.name).join(", ")}</p>}
+      </div>
       <div>
-        <button disabled={pending} className={buttonVariants({ variant: "brand", size: "lg" })}>
-          {copy.proposeButton}
+        <button disabled={pending || uploading} className={buttonVariants({ variant: "brand", size: "lg" })}>
+          {uploading ? "Uploading files…" : copy.proposeButton}
         </button>
       </div>
     </form>
