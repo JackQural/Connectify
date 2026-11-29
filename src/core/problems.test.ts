@@ -191,3 +191,13 @@ describe("editing and deleting a Problem", () => {
     expect(await getProblem(db, problemId)).not.toBeNull();
   });
 });
+
+describe("posting limit (flood protection)", () => {
+  it("allows 10 new Problems an hour per person, refuses the 11th with a clear message, and doesn't affect others", async () => {
+    for (let i = 0; i < 10; i++) expect((await createProblem(db, priya.id, validInput({ title: `Problem number ${i + 1}` }))).ok).toBe(true);
+    const refused = await createProblem(db, priya.id, validInput({ title: "Problem number 11" }));
+    expect(refused).toEqual({ ok: false, errors: { form: "You can post up to 10 problems an hour. Please try again a little later." } });
+    const arun = await ensureUser(db, { authId: "test|arun-limit", name: "Arun" });
+    expect((await createProblem(db, arun.id, validInput({ title: "Someone else's problem" }))).ok).toBe(true);
+  });
+});

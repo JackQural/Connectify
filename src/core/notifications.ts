@@ -11,6 +11,8 @@ import { isUuid } from "./ids";
  * created at all.
  */
 export const NOTIFICATION_TYPES = {
+  problem_faced: { label: "Someone faces a problem you posted" },
+  problem_validated: { label: "A problem you posted becomes Validated" },
   join_request: { label: "Someone asks to join a Clan you own" },
   join_approved: { label: "Your request to join a Clan is approved" },
   new_solution: { label: "A new solution on a problem you face" },

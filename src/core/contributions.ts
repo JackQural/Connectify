@@ -6,6 +6,9 @@ import { isForeignKeyViolation } from "./pg-errors";
 import { isUuid } from "./problems";
 import { normaliseText } from "./text";
 import { recordActivity, removeActivity } from "./trending";
+import { notify, personName } from "./notifications";
+import { getSettings } from "./settings";
+import { facingCounts } from "./validation";
 
 const { contributions } = schema;
 const ACTIVITY_KIND = "contribution";
@@ -50,12 +53,15 @@ export async function contribute(
   if (await isSuspended(db, userId)) return { ok: false, errors: { experience: SUSPENDED_MESSAGE } };
   if (!isUuid(problemId)) return { ok: false, reason: "not_found" };
   const [problem] = await db
-    .select({ authorId: schema.problems.authorId })
+    .select({ authorId: schema.problems.authorId, title: schema.problems.title })
     .from(schema.problems)
     .where(eq(schema.problems.id, problemId));
   if (!problem) return { ok: false, reason: "not_found" };
   if (problem.authorId === userId) return { ok: false, reason: "own_problem" };
 
+  const settings = await getSettings(db);
+  const wasValidated = (await facingCounts(db, [problemId], settings)).get(problemId)?.validated ?? false;
+  let isNew = false;
   try {
     await db.transaction(async (tx) => {
       const [row] = await tx
@@ -70,14 +76,62 @@ export async function contribute(
         // Postgres idiom: xmax is 0 on a freshly inserted row, non-zero on an updated one.
         .returning({ isNew: sql<boolean>`(xmax = 0)` });
       // Only a new "I face this too" is activity; editing the text is not.
-      if (row?.isNew) await recordActivity(tx, { problemId, kind: ACTIVITY_KIND, actorId: userId });
+      isNew = Boolean(row?.isNew);
+      if (isNew) await recordActivity(tx, { problemId, kind: ACTIVITY_KIND, actorId: userId });
     });
   } catch (error) {
     // The Problem was deleted between the check above and the insert.
     if (isForeignKeyViolation(error)) return { ok: false, reason: "not_found" };
     throw error;
   }
+  await tellAuthor(db, { problemId, authorId: problem.authorId, title: problem.title, userId, isNew, wasValidated, settings });
   return { ok: true };
+}
+
+/**
+ * The author hears about support: once per person who faces their Problem (toggling on and off
+ * doesn't send it again), and once when the Problem becomes Validated.
+ */
+async function tellAuthor(
+  db: Db,
+  p: { problemId: string; authorId: string; title: string; userId: string; isNew: boolean; wasValidated: boolean; settings: Awaited<ReturnType<typeof getSettings>> },
+) {
+  const href = `/problems/${p.problemId}`;
+  const sentBefore = async (type: string, actorId: string | null) =>
+    (
+      await db
+        .select({ id: schema.notifications.id })
+        .from(schema.notifications)
+        .where(
+          and(
+            eq(schema.notifications.userId, p.authorId),
+            eq(schema.notifications.type, type),
+            eq(schema.notifications.href, href),
+            actorId ? eq(schema.notifications.actorId, actorId) : sql`true`,
+          ),
+        )
+        .limit(1)
+    ).length > 0;
+
+  if (p.isNew && !(await sentBefore("problem_faced", p.userId))) {
+    await notify(db, p.authorId, {
+      type: "problem_faced",
+      actorId: p.userId,
+      text: `${await personName(db, p.userId)} faces your problem too: “${p.title}”`,
+      href,
+    });
+  }
+  if (!p.wasValidated) {
+    const nowValidated = (await facingCounts(db, [p.problemId], p.settings)).get(p.problemId)?.validated ?? false;
+    if (nowValidated && !(await sentBefore("problem_validated", null))) {
+      await notify(db, p.authorId, {
+        type: "problem_validated",
+        actorId: null,
+        text: `Your problem is now Validated: “${p.title}”. Clans can start working on it.`,
+        href,
+      });
+    }
+  }
 }
 
 /** Undo "I face this too". Only ever removes the caller's own Contribution. */

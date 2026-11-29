@@ -67,7 +67,21 @@ function StarButton({ solution }: { solution: SolutionView }) {
 }
 
 /** One Solution: who proposed it (and for which Clan), the text, links and files, and its star. */
-export function SolutionCard({ solution, mine, signedIn }: { solution: SolutionView; mine: boolean; signedIn: boolean }) {
+export function SolutionCard({
+  solution,
+  mine,
+  signedIn,
+  iFace = false,
+  goal,
+}: {
+  solution: SolutionView;
+  mine: boolean;
+  signedIn: boolean;
+  /** The viewer said "I face this too": they are the ones who can say whether the fix works. */
+  iFace?: boolean;
+  /** Stars needed for Solved (from settings), shown as progress. */
+  goal?: { faced: number; normal: number };
+}) {
   const copy = pages.problem;
   const base = `/problems/${solution.problemId}/solutions/${solution.id}`;
   return (
@@ -93,14 +107,27 @@ export function SolutionCard({ solution, mine, signedIn }: { solution: SolutionV
             </span>
           </div>
           <p className="mt-3 text-[15px] leading-relaxed break-words whitespace-pre-line">{solution.body}</p>
+          {iFace && !mine && solution.canStar && solution.myStar === null && (
+            <p className="mt-3 rounded-2xl bg-info-soft px-4 py-2.5 text-sm font-medium text-info">
+              You face this problem: try this fix, then star it if it worked for you.
+            </p>
+          )}
 
           {(solution.links.length > 0 || solution.files.length > 0) && (
             <ul className="mt-4 flex flex-wrap gap-2">
-              {solution.links.map((l) => (
+              {solution.links.map((l, i) => (
                 <li key={l}>
-                  <a href={l} target="_blank" rel="noopener nofollow" className="inline-flex max-w-72 items-center gap-1 truncate rounded-full bg-card px-3 py-1 text-sm text-foreground hover:text-brand">
-                    {new URL(l).hostname} <ArrowUpRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                  </a>
+                  {i === 0 ? (
+                    // The first link is usually the thing itself (an app, a site, a form): make trying it the obvious step.
+                    <a href={l} target="_blank" rel="noopener nofollow" className={cn(buttonVariants({ variant: "brand", size: "sm" }), "max-w-72")}>
+                      Try it <span className="truncate font-normal opacity-80">· {new URL(l).hostname}</span>
+                      <ArrowUpRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <a href={l} target="_blank" rel="noopener nofollow" className="inline-flex max-w-72 items-center gap-1 truncate rounded-full bg-card px-3 py-1 text-sm text-foreground hover:text-brand">
+                      {new URL(l).hostname} <ArrowUpRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  )}
                 </li>
               ))}
               {solution.files.map((f) => (
@@ -116,7 +143,21 @@ export function SolutionCard({ solution, mine, signedIn }: { solution: SolutionV
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {signedIn && <StarButton solution={solution} />}
             {signedIn && !mine && <ReportButton targetType="solution" targetId={solution.id} onDark={solution.starred} />}
-            <span className="font-mono text-[11px] opacity-70">{copy.stars(solution.stars.faced, solution.stars.normal)}</span>
+            {goal ? (
+              <span className="text-[13px] opacity-80">
+                {solution.starred ? (
+                  "Solved: enough people starred this fix."
+                ) : (
+                  <>
+                    Solved when: <span className={solution.stars.faced >= goal.faced ? "font-semibold" : undefined}>{solution.stars.faced >= goal.faced ? "✓ " : ""}{Math.min(solution.stars.faced, goal.faced)}/{goal.faced} people who face it</span>
+                    {" · "}
+                    <span className={solution.stars.normal >= goal.normal ? "font-semibold" : undefined}>{solution.stars.normal >= goal.normal ? "✓ " : ""}{Math.min(solution.stars.normal, goal.normal)}/{goal.normal} others</span>
+                  </>
+                )}
+              </span>
+            ) : (
+              <span className="font-mono text-[11px] opacity-70">{copy.stars(solution.stars.faced, solution.stars.normal)}</span>
+            )}
             {mine && (
               <span className="ml-auto flex flex-wrap items-center gap-2">
                 <form action={`${base}/files/upload`} method="post" encType="multipart/form-data" className="flex items-center gap-2">

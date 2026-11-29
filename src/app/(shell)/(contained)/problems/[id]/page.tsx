@@ -9,13 +9,12 @@ import { listAttachments } from "@/core/attachments";
 import { clansOf } from "@/core/clans";
 import { listComments } from "@/core/comments";
 import { getContributionSummary } from "@/core/contributions";
-import { getProblem } from "@/core/problems";
 import { clansWorkingOn } from "@/core/rooms";
-import { getSettings } from "@/core/settings";
-import { relatedProblems } from "@/core/similarity";
 import { listSolutions, listSurvivors } from "@/core/solutions";
 import { Panel, PageBody, SectionHeading, Eyebrow } from "@/features/page/page-body";
 import { heroChip, PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
+import { PostedNote } from "@/features/problems/posted-note";
+import { ShareButton } from "@/features/problems/share-button";
 import { facingText, formatDate } from "@/features/problems/labels";
 import { ProblemMeta, StatusBadge, TagList, ValidatedBadge } from "@/features/problems/problem-card";
 import { getSignedInUser } from "@/server/auth";
@@ -32,6 +31,8 @@ import { OpenRoomForm } from "./open-room-form";
 import { SolutionCard, SolutionForm } from "./solutions";
 import { FILE_ERRORS } from "@/core/file-rules";
 import { ReportButton } from "@/features/moderation/report-button";
+import { cachedProblem, cachedRelated, cachedSettings } from "@/server/cached";
+import { T } from "@/i18n/t";
 
 /** One bar of the "on the way to Validated" meter in the hero. */
 function Meter({ label, value, goal, tone }: { label: string; value: number; goal: number; tone: string }) {
@@ -58,15 +59,15 @@ async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]
   const db = await getDb();
   const query = await searchParams;
   // One read of the thresholds for the whole page, so the badge and the meter always agree.
-  const settings = await getSettings(db);
+  const settings = await cachedSettings();
   const [problem, contributions, working, myClans, comments, attachments, related, solutions, survivors] = await Promise.all([
-    getProblem(db, id, settings),
+    cachedProblem(id),
     getContributionSummary(db, id, user?.id ?? null),
     clansWorkingOn(db, id),
     user ? clansOf(db, user.id) : Promise.resolve([]),
     listComments(db, id),
     listAttachments(db, id),
-    relatedProblems(db, id),
+    cachedRelated(id),
     listSolutions(db, id, user?.id ?? null),
     listSurvivors(db, id),
   ]);
@@ -83,6 +84,7 @@ async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]
   // Coming from a Room's "Propose a solution": pre-pick that Clan if the viewer is in it.
   const clanParam = typeof query.clan === "string" && myClanIds.has(query.clan) ? query.clan : null;
   const fileError = typeof query.solutionFileError === "string" ? query.solutionFileError : null;
+  const justPosted = isAuthor && query.posted === "1";
   const fileErrorText = fileError ? (FILE_ERRORS[fileError as keyof typeof FILE_ERRORS] ?? (fileError === "limit" ? "A solution can have at most 5 files." : null)) : null;
 
   return (
@@ -109,14 +111,22 @@ async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]
           </div>
         }
         actions={
-          isAuthor ? (
-            <Link
-              href={`/problems/${problem.id}/edit`}
-              className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}
-            >
-              <PencilIcon /> {copy.edit}
-            </Link>
-          ) : undefined
+          <>
+            {!isAuthor && (
+              <a href="#contributions-heading" className={cn(buttonVariants({ variant: "brand" }), "h-11 rounded-full")}>
+                <T>I face this too ↓</T>
+              </a>
+            )}
+            <ShareButton title={problem.title} path={here} />
+            {isAuthor && (
+              <Link
+                href={`/problems/${problem.id}/edit`}
+                className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}
+              >
+                <PencilIcon /> {copy.edit}
+              </Link>
+            )}
+          </>
         }
         aside={
           <div className="grid gap-5 rounded-[24px] border border-white/10 bg-white/[0.06] p-6 backdrop-blur">
@@ -141,6 +151,17 @@ async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]
 
       <PageBody className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="grid min-w-0 gap-8">
+          {justPosted && (
+            <PostedNote>
+              <p className="font-display text-lg font-bold">
+                <T>Your problem is live.</T>
+              </p>
+              <p className="mt-1 text-[15px] leading-relaxed">
+                Next: share it with people who face it too. When {settings.validated_min_people} people say “I face this too” and{" "}
+                {settings.validated_min_written} of them share what happened, it becomes Validated and Clans can start fixing it.
+              </p>
+            </PostedNote>
+          )}
           <Panel as="div">
             <p className="text-xl leading-relaxed break-words whitespace-pre-line sm:text-[1.35rem]">{problem.description}</p>
             {user && !isAuthor && (
@@ -152,13 +173,13 @@ async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]
 
           <dl className="grid gap-5 sm:grid-cols-2">
             <div className="rounded-[24px] bg-accent p-6 text-accent-foreground">
-              <dt className="font-mono text-[11px] tracking-[0.14em] uppercase opacity-70">{copy.who}</dt>
+              <dt className="font-mono text-[11px] tracking-[0.14em] uppercase">{copy.who}</dt>
               <dd className="mt-3 font-display text-xl leading-snug font-extrabold tracking-tight break-words">
                 {problem.whoExperiences}
               </dd>
             </div>
             <div className="rounded-[24px] bg-signal p-6 text-signal-foreground">
-              <dt className="font-mono text-[11px] tracking-[0.14em] uppercase opacity-70">{copy.workaround}</dt>
+              <dt className="font-mono text-[11px] tracking-[0.14em] uppercase">{copy.workaround}</dt>
               <dd className="mt-3 font-display text-xl leading-snug font-extrabold tracking-tight break-words whitespace-pre-line">
                 {problem.workaround ?? copy.noWorkaround}
               </dd>
@@ -190,18 +211,22 @@ async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]
             </Panel>
           )}
 
-          <Panel aria-labelledby="contributions-heading">
+          <Panel aria-labelledby="contributions-heading" className="scroll-mt-24">
             {/* Same author-excluding count that decides the Validated badge. */}
-            <SectionHeading id="contributions-heading">{facingText(problem.facingCount)}</SectionHeading>
+            <SectionHeading id="contributions-heading">
+              <T>{facingText(problem.facingCount)}</T>
+            </SectionHeading>
             <div className="mt-6">
               {!user ? (
                 <Link href={signInUrl(here)} className={buttonVariants({ variant: "brand", size: "lg" })}>
-                  {copy.signInToFace}
+                  <T>{copy.signInToFace}</T>
                 </Link>
               ) : needsOnboarding ? (
                 <FinishSetupLink here={here} />
               ) : isAuthor ? (
-                <p className="rounded-2xl bg-muted px-4 py-3 text-[15px] text-muted-foreground">{copy.ownPost}</p>
+                <p className="rounded-2xl bg-muted px-4 py-3 text-[15px] text-muted-foreground">
+                  <T>{copy.ownPost}</T>
+                </p>
               ) : (
                 <ContributionForm
                   // Contributing or undoing swaps the form, which also clears any old error message.
@@ -240,7 +265,7 @@ async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]
             ) : (
               <ul aria-label="Solutions" className="mt-6 grid gap-3">
                 {solutions.map((s) => (
-                  <SolutionCard key={s.id} solution={s} mine={s.author.id === user?.id} signedIn={Boolean(user)} />
+                  <SolutionCard key={s.id} solution={s} mine={s.author.id === user?.id} signedIn={Boolean(user)} iFace={Boolean(contributions.mine)} goal={{ faced: settings.starred_min_faced, normal: settings.starred_min_normal }} />
                 ))}
               </ul>
             )}
@@ -404,7 +429,7 @@ function FinishSetupLink({ here }: { here: string }) {
 export async function generateMetadata({ params }: PageProps<"/problems/[id]">): Promise<Metadata> {
   await connection();
   const { id } = await params;
-  const problem = await getProblem(await getDb(), id);
+  const problem = await cachedProblem(id);
   if (!problem) return { title: "Problem not found" };
   const description = problem.description.length > 180 ? `${problem.description.slice(0, 177).trimEnd()}…` : problem.description;
   return {

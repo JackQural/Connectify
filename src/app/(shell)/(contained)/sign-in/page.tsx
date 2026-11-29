@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { pages } from "@/config/pages";
@@ -40,6 +41,12 @@ async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-
           <button className={oauthButton}>Continue with GitHub</button>
         </form>
       </div>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        Connectify is for people aged 13 and over. Under 18? Use it with a parent’s or teacher’s knowledge, and never share
+        personal details. By continuing you agree to the{" "}
+        <Link href="/terms" className="underline underline-offset-4">Terms</Link> and{" "}
+        <Link href="/privacy" className="underline underline-offset-4">Privacy</Link> notes.
+      </p>
 
       {testAuthEnabled() && (
         <form action="/auth/test-sign-in" method="post" className="grid gap-2.5 border-t border-foreground/10 pt-5">

@@ -3,7 +3,8 @@ import { createTestDb } from "./testing/test-db";
 import type { Db } from "./db";
 import { approveJoin, createClan, requestToJoin } from "./clans";
 import { addComment } from "./comments";
-import { contribute } from "./contributions";
+import { contribute, withdrawContribution } from "./contributions";
+import { changeSetting, setRoleByEmailOrId } from "./admin";
 import {
   listNotifications,
   markAllRead,
@@ -67,8 +68,9 @@ describe("notifications are created for the right person", () => {
     await contribute(db, meena.id, problemId, {});
     const s = await proposeSolution(db, arun.id, problemId, { body: "We set up a WhatsApp group with the tanker driver and it comes on time now." });
     if (!s.ok) throw new Error("setup");
-    expect(await texts(meena)).toEqual(["Arun proposed a solution to “Water tanker never comes”"]);
-    expect(await texts(priya)).toEqual([]); // the author doesn't face their own Problem
+    expect(await texts(meena)).toEqual(["Arun proposed a fix for “Water tanker never comes”. Try it, and star it if it works for you."]);
+    // The author doesn't face their own Problem, so gets no solution notice (only "Meena faces your problem too").
+    expect((await texts(priya)).filter((t) => t.includes("proposed a fix"))).toEqual([]);
 
     await starSolution(db, meena.id, s.solutionId);
     await starSolution(db, meena.id, s.solutionId); // starring twice notifies once
@@ -99,5 +101,39 @@ describe("reading and preferences", () => {
     await addComment(db, arun.id, problemId, "Now?");
     expect(await texts(priya)).toEqual(["Arun commented on “Water tanker never comes”"]);
     expect(await setNotificationPreference(db, priya.id, "made_up", false)).toBe(false);
+  });
+});
+
+describe("support for my problem", () => {
+  it("someone facing my Problem tells me once; undo and redo doesn't repeat it; never for myself", async () => {
+    await contribute(db, arun.id, problemId, { experience: null });
+    expect(await texts(priya)).toContain("Arun faces your problem too: “Water tanker never comes”");
+    await withdrawContribution(db, arun.id, problemId);
+    await contribute(db, arun.id, problemId, { experience: "Same in our lane." });
+    expect((await texts(priya)).filter((t) => t.startsWith("Arun faces"))).toHaveLength(1);
+    expect(await contribute(db, priya.id, problemId, { experience: null })).toMatchObject({ ok: false });
+    expect(await texts(priya)).not.toContain("Priya faces your problem too: “Water tanker never comes”");
+  });
+
+  it("tells me once when my Problem becomes Validated", async () => {
+    const admin = await ensureUser(db, { authId: "test|admin", name: "Admin", email: "admin@example.com" });
+    await setRoleByEmailOrId(db, admin.id, "admin");
+    await changeSetting(db, admin.id, "validated_min_people", 2);
+    await changeSetting(db, admin.id, "validated_min_written", 1);
+    await contribute(db, arun.id, problemId, { experience: "Every Tuesday, never on time." });
+    expect((await texts(priya)).some((t) => t.startsWith("Your problem is now Validated"))).toBe(false); // 1 of 2 people
+    await contribute(db, meena.id, problemId, { experience: null });
+    const validated = (await texts(priya)).filter((t) => t.startsWith("Your problem is now Validated"));
+    expect(validated).toEqual(["Your problem is now Validated: “Water tanker never comes”. Clans can start working on it."]);
+    // Dropping below and coming back doesn't announce it again.
+    await withdrawContribution(db, meena.id, problemId);
+    await contribute(db, meena.id, problemId, { experience: null });
+    expect((await texts(priya)).filter((t) => t.startsWith("Your problem is now Validated"))).toHaveLength(1);
+  });
+
+  it("can be switched off like any other type", async () => {
+    await setNotificationPreference(db, priya.id, "problem_faced", false);
+    await contribute(db, arun.id, problemId, { experience: null });
+    expect(await texts(priya)).toEqual([]);
   });
 });
