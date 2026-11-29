@@ -21,6 +21,7 @@ import { approveJoinAction, leaveClanAction, rejectJoinAction, removeMemberActio
 import { Avatar } from "../avatar";
 import { smallPrimaryButton } from "../button-styles";
 import { ActionButton } from "./membership";
+import { AvatarForm } from "./avatar-form";
 import { TreasuryPanel } from "@/features/people/treasury-panel";
 import { getTreasury } from "@/core/treasury";
 
@@ -49,7 +50,7 @@ function Status({ children, tone = "ok" }: { children: React.ReactNode; tone?: "
   );
 }
 
-async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["params"] }) {
+async function ClanDetail({ params, searchParams }: PageProps<"/clans/[slug]">) {
   const user = await getSignedInUser(); // also marks this as per-request
   const { slug } = await params;
   const db = await getDb();
@@ -57,6 +58,13 @@ async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["para
   if (!clan) notFound();
   const copy = pages.clan;
   const here = `/clans/${clan.slug}`;
+  const { avatarError } = await searchParams;
+  const AVATAR_ERRORS: Record<string, string> = {
+    type: "Use a PNG, JPEG, WebP or GIF image.",
+    size: "The picture can be at most 2 MB.",
+    not_owner: "Only the Owner can change the picture.",
+  };
+  const avatarMessage = typeof avatarError === "string" ? (AVATAR_ERRORS[avatarError] ?? null) : null;
   const inClan = clan.viewer === "owner" || clan.viewer === "member";
   const rooms = inClan && user ? ((await listRooms(db, user.id, clan.id)) ?? []) : [];
   const [treasury, workingOn] = await Promise.all([getTreasury(db, { clanId: clan.id }), problemsClanWorksOn(db, clan.id)]);
@@ -121,8 +129,14 @@ async function ClanDetail({ params }: { params: PageProps<"/clans/[slug]">["para
           </div>
         }
         aside={
-          <div className="hidden justify-end lg:flex">
+          <div className="flex flex-col items-start gap-3 lg:items-end">
             <Avatar name={clan.name} url={clan.avatarUrl} size="xl" className="-rotate-6 shadow-[0_20px_60px_-20px_rgba(124,92,255,0.8)]" />
+            {clan.viewer === "owner" && <AvatarForm slug={clan.slug} />}
+            {avatarMessage && (
+              <p role="alert" className="text-sm text-[#ffb199]">
+                {avatarMessage}
+              </p>
+            )}
           </div>
         }
         sticker={{ kind: "sparkle" }}
@@ -233,10 +247,10 @@ export async function generateMetadata({ params }: PageProps<"/clans/[slug]">): 
   };
 }
 
-export default function ClanPage({ params }: PageProps<"/clans/[slug]">) {
+export default function ClanPage(props: PageProps<"/clans/[slug]">) {
   return (
     <Suspense fallback={<PageHeroSkeleton />}>
-      <ClanDetail params={params} />
+      <ClanDetail {...props} />
     </Suspense>
   );
 }

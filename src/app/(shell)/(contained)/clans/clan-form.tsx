@@ -40,7 +40,7 @@ export function ClanForm({ action }: { action: (prev: FormState, formData: FormD
         />
       </Field>
 
-      <Field id="avatarUrl" label="Avatar image link (optional)" hint="An https link to an image. Uploads are coming later." error={e.avatarUrl}>
+      <Field id="avatarUrl" label="Avatar image link (optional)" hint="An https link to an image. Or upload a picture from the Clan page once it exists." error={e.avatarUrl}>
         <input id="avatarUrl" name="avatarUrl" type="url" defaultValue={v.avatarUrl} className={input} {...errProps("avatarUrl")} />
       </Field>
 

@@ -137,6 +137,8 @@ export const clans = pgTable("clans", {
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
   avatarUrl: text("avatar_url"),
+  /** Set when the Owner uploaded the avatar (bytes in storage); avatar_url then points at our route. */
+  avatarStorageKey: text("avatar_storage_key"),
   ownerId: uuid("owner_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
