@@ -57,14 +57,15 @@ async function ProblemDetail({ params, searchParams }: PageProps<"/problems/[id]
   const { id } = await params;
   const db = await getDb();
   const query = await searchParams;
-  const [problem, contributions, working, myClans, comments, attachments, settings, related, solutions, survivors] = await Promise.all([
-    getProblem(db, id),
+  // One read of the thresholds for the whole page, so the badge and the meter always agree.
+  const settings = await getSettings(db);
+  const [problem, contributions, working, myClans, comments, attachments, related, solutions, survivors] = await Promise.all([
+    getProblem(db, id, settings),
     getContributionSummary(db, id, user?.id ?? null),
     clansWorkingOn(db, id),
     user ? clansOf(db, user.id) : Promise.resolve([]),
     listComments(db, id),
     listAttachments(db, id),
-    getSettings(db),
     relatedProblems(db, id),
     listSolutions(db, id, user?.id ?? null),
     listSurvivors(db, id),

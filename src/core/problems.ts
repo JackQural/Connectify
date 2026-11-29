@@ -202,9 +202,10 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
 
 export { isUuid };
 
-export async function getProblem(db: Db, id: string): Promise<ProblemView | null> {
+/** Pass `settings` when the page already read them, so the badge and anything else on it use one set. */
+export async function getProblem(db: Db, id: string, settings?: Settings): Promise<ProblemView | null> {
   if (!isUuid(id)) return null;
-  const [view] = await loadProblemViews(db, [id]);
+  const [view] = await loadProblemViews(db, [id], settings);
   return view ?? null;
 }
 
