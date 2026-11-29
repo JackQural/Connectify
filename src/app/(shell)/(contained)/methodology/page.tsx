@@ -35,7 +35,7 @@ async function Rules() {
           />
           <div className="relative grid gap-4 py-10 transition-colors duration-500 group-hover:text-white sm:grid-cols-[5rem_1fr] lg:grid-cols-[6rem_1fr_1.3fr] lg:items-start lg:gap-10 lg:py-14">
             <span className="font-mono text-sm tracking-widest opacity-60">0{i + 1}</span>
-            <h2 className="display text-[clamp(2.6rem,5.5vw,5rem)] lowercase">{rule.title}</h2>
+            <h2 className="display text-[clamp(2rem,3.6vw,3rem)] lowercase">{rule.title}</h2>
             <div className="sm:col-start-2 lg:col-start-3">
               <p className="max-w-lg text-[17px] leading-relaxed opacity-80">{rule.body}</p>
               <p className="mt-5 inline-flex rounded-full bg-signal px-4 py-1.5 font-mono text-xs font-semibold text-signal-foreground">{rule.metric}</p>

@@ -35,7 +35,7 @@ export default function ValidatedPage({ searchParams }: PageProps<"/validated">)
   const copy = pages.validated;
   return (
     <>
-      <PageHero tone="glow" eyebrow={copy.eyebrow} headline={copy.headline} description={copy.description} sticker={{ kind: "smiley" }}>
+      <PageHero tone="emerald" eyebrow={copy.eyebrow} headline={copy.headline} description={copy.description} sticker={{ kind: "smiley" }}>
         <FeedTabs current="validated" tone="dark" />
       </PageHero>
       <PageBody>

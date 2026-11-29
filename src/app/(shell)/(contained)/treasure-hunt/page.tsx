@@ -63,7 +63,7 @@ export default function TreasureHuntPage() {
   return (
     <>
       <PageHero
-        tone="signal"
+        tone="gold"
         eyebrow={copy.eyebrow}
         headline={copy.headline}
         description={
@@ -74,7 +74,7 @@ export default function TreasureHuntPage() {
         }
         sticker={{ kind: "burst", label: "₹ $ €" }}
         actions={
-          <Link href="/treasure-hunt/new" className={cn(buttonVariants({ size: "lg" }), "h-14 bg-[#121110] px-8 text-[17px] text-[#f4efe9] hover:bg-[#121110]/85")}>
+          <Link href="/treasure-hunt/new" className={cn(buttonVariants({ size: "lg" }), "h-14 bg-[#ffc94d] px-8 text-[17px] text-[#14100a] hover:bg-[#ffd772]")}>
             <PlusIcon /> {copy.post}
           </Link>
         }

@@ -12,7 +12,6 @@ import { Magnetic } from "./magnetic";
 import { ProblemCarousel } from "./problem-carousel";
 import { Reveal } from "./reveal";
 import { SplitText, SplitWord } from "./split-text";
-import { BurstSticker, HandCircle, SmileySticker, SparkleSticker } from "./stickers";
 import { Ticker } from "./ticker";
 
 const cssVars = (vars: Record<string, string>) => vars as React.CSSProperties;
@@ -33,11 +32,9 @@ export function Hero({ graph }: { graph: UniverseGraph }) {
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(42%_38%_at_50%_46%,rgba(124,92,255,0.45),transparent_70%),radial-gradient(30%_24%_at_58%_62%,rgba(239,87,43,0.22),transparent_70%)]" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(75%_70%_at_50%_45%,transparent_35%,#03040a_100%)]" />
 
-      <BurstSticker label={hero.sticker} className="pop-in absolute top-24 right-[6%] hidden size-28 rotate-12 md:block lg:size-32" />
-      <SmileySticker className="pop-in absolute bottom-[24%] left-[7%] hidden size-16 -rotate-12 md:block" />
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-5 pt-20 text-center">
-        <h1 className="display text-[clamp(3.4rem,10.5vw,10.5rem)] lowercase" aria-label={hero.label}>
+        <h1 className="display text-[clamp(2.75rem,5.6vw,5.5rem)] lowercase" aria-label={hero.label}>
           <SplitText text={hero.headline.plain} />
           <br />
           <SplitWord i={2} className="font-serif font-normal tracking-normal italic">
@@ -45,8 +42,6 @@ export function Hero({ graph }: { graph: UniverseGraph }) {
           </SplitWord>{" "}
           <span className="relative inline-block">
             <SplitWord i={3}>{hero.headline.circled}</SplitWord>
-            <HandCircle className="absolute top-[-14%] left-[-7%] h-[128%] w-[110%] text-brand [--draw-delay:1000ms]" />
-            <SparkleSticker className="pop-in absolute -top-[0.25em] -right-[0.45em] size-[0.42em] [--pop-delay:1500ms]" />
           </span>
         </h1>
 
@@ -91,7 +86,7 @@ export function IWantTo() {
   return (
     <section className="overflow-hidden px-4 pt-28 pb-24 sm:px-6 lg:px-10 lg:pt-36">
       <Reveal>
-        <h2 className="display text-center text-[clamp(4rem,14vw,13rem)] uppercase" aria-label={iWantTo.title}>
+        <h2 className="display text-center text-[clamp(2.5rem,5.5vw,5rem)] uppercase" aria-label={iWantTo.title}>
           <SplitText text={iWantTo.title} />
         </h2>
       </Reveal>
@@ -134,7 +129,7 @@ export function TrendingRow({ problems }: { problems: ProblemView[] }) {
     <section className="overflow-hidden pt-16 pb-10">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:px-6 md:flex-row md:items-end md:justify-between lg:px-8">
         <Reveal>
-          <h2 className="display text-[clamp(3rem,7vw,6.5rem)] lowercase" aria-label={trending.label}>
+          <h2 className="display text-[clamp(2.25rem,4.4vw,4rem)] lowercase" aria-label={trending.label}>
             <SplitText text={trending.title.plain} />
             <br />
             <SplitWord i={3} className="font-serif font-normal tracking-normal text-brand italic">
@@ -174,7 +169,7 @@ export function Statement({ graph }: { graph: UniverseGraph }) {
   return (
     <section className="relative mx-2 overflow-hidden rounded-[32px] bg-[#141414] px-6 py-20 text-[#f4f2f2] sm:mx-3 sm:px-10 lg:px-16 lg:py-28 dark:ring-1 dark:ring-white/10">
       <Reveal>
-        <h2 className="display max-w-6xl text-[clamp(3rem,8.5vw,8rem)] text-[#ef572b] uppercase" aria-label={statement.title}>
+        <h2 className="display max-w-6xl text-[clamp(2.25rem,4.8vw,4.5rem)] text-[#ef572b] uppercase" aria-label={statement.title}>
           <SplitText text={statement.title} />
         </h2>
       </Reveal>
@@ -186,7 +181,7 @@ export function Statement({ graph }: { graph: UniverseGraph }) {
           {stats.map((s, i) => (
             <Reveal key={s.label} delay={150 + i * 90} className="flex flex-col-reverse">
               <dt className="mt-2 font-mono text-[11px] tracking-[0.12em] text-[#f4f2f2]/60 uppercase">{s.label}</dt>
-              <dd className="display text-[clamp(2.6rem,6vw,5.5rem)] text-white tabular-nums">
+              <dd className="display text-[clamp(2.25rem,4.2vw,3.75rem)] text-white tabular-nums">
                 <CountUp value={s.value} />
               </dd>
             </Reveal>
@@ -205,7 +200,7 @@ export function HowItWorks() {
   return (
     <section className="mx-auto max-w-6xl px-4 pt-28 pb-12 sm:px-6 lg:px-8">
       <Reveal className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <h2 className="display text-[clamp(3rem,7vw,6.5rem)] lowercase" aria-label={howItWorks.label}>
+        <h2 className="display text-[clamp(2.25rem,4.4vw,4rem)] lowercase" aria-label={howItWorks.label}>
           <SplitText text={howItWorks.title.plain} />{" "}
           <SplitWord i={1} className="font-serif font-normal tracking-normal text-brand italic">
             {howItWorks.title.accent}
@@ -223,7 +218,7 @@ export function HowItWorks() {
               />
               <div className="relative grid gap-3 py-8 transition-colors duration-500 group-hover:text-white sm:grid-cols-[6rem_1fr_1.2fr] sm:items-center sm:gap-8 sm:py-10">
                 <span className="font-mono text-sm tracking-widest opacity-60">0{i + 1}</span>
-                <h3 className="display text-[clamp(2.4rem,5vw,4.5rem)] lowercase">{step.title}</h3>
+                <h3 className="display text-[clamp(1.75rem,3vw,2.75rem)] lowercase">{step.title}</h3>
                 <p className="max-w-md text-[17px] leading-relaxed opacity-75">{step.body}</p>
               </div>
           </Reveal>
@@ -277,7 +272,7 @@ export function Faq() {
     <section className="mx-2 rounded-[32px] bg-glow px-6 py-20 text-white sm:mx-3 sm:px-10 lg:px-16 lg:py-24">
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.6fr]">
         <Reveal>
-          <h2 className="display text-[clamp(3rem,6vw,5.5rem)] lowercase lg:sticky lg:top-28" aria-label={faq.label}>
+          <h2 className="display text-[clamp(2.25rem,4.2vw,3.75rem)] lowercase lg:sticky lg:top-28" aria-label={faq.label}>
             <SplitText text={faq.title.plain} />
             <br />
             <SplitWord i={1} className="font-serif font-normal tracking-normal italic">
@@ -307,7 +302,7 @@ export function FinalCta() {
   return (
     <section className="relative overflow-hidden px-4 pt-28 pb-20 text-center sm:px-6">
       <Reveal>
-        <h2 className="display text-[clamp(4rem,15vw,14rem)] lowercase" aria-label={finalCta.label}>
+        <h2 className="display text-[clamp(2.75rem,6vw,5.5rem)] lowercase" aria-label={finalCta.label}>
           <SplitText text={finalCta.title.plain} />{" "}
           <SplitWord i={2} className="font-serif font-normal tracking-normal text-brand italic">
             {finalCta.title.accent}

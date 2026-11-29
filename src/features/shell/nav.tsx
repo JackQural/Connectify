@@ -89,7 +89,7 @@ export function MobileNav() {
                     href={item.href}
                     onClick={close}
                     style={{ "--i": i } as React.CSSProperties}
-                    className="group flex items-center justify-between py-1 font-display text-[clamp(2.6rem,11vw,4.5rem)] leading-none font-black tracking-tight lowercase transition-colors hover:text-[#ff6a3d]"
+                    className="group flex items-center justify-between py-1 font-display text-[clamp(2rem,8vw,3rem)] leading-none font-black tracking-tight lowercase transition-colors hover:text-[#ff6a3d]"
                   >
                     {item.label}
                     <ArrowUpRightIcon className="size-8 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />

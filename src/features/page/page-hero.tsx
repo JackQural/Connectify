@@ -1,5 +1,4 @@
 import type { HeroTone } from "@/config/pages";
-import { BurstSticker, SmileySticker, SparkleSticker } from "@/features/landing/stickers";
 import { SplitText, SplitWord } from "@/features/landing/split-text";
 import { cn } from "@/ui/cn";
 
@@ -27,6 +26,22 @@ const TONES: Record<HeroTone, { frame: string; glow: string; accent: string; mut
     accent: "text-[#ffd60a]",
     muted: "text-white/90",
     chip: "border-white/25 bg-white/10 text-white",
+  },
+  /** Validated: deep green ("proven"), mint accent; sits well next to the vermilion brand. */
+  emerald: {
+    frame: "bg-[#06281f] text-[#effaf4]",
+    glow: "bg-[radial-gradient(45%_60%_at_82%_15%,rgba(52,211,153,0.35),transparent_70%),radial-gradient(40%_55%_at_5%_100%,rgba(239,87,43,0.22),transparent_70%)]",
+    accent: "text-[#6ee7b7]",
+    muted: "text-[#effaf4]/75",
+    chip: "border-[#6ee7b7]/30 bg-[#6ee7b7]/10 text-[#d1fae5]",
+  },
+  /** Treasure Hunt: warm near-black with gold, like coins in the dark. */
+  gold: {
+    frame: "bg-[#14100a] text-[#fbf3e4]",
+    glow: "bg-[radial-gradient(45%_60%_at_82%_12%,rgba(255,196,0,0.32),transparent_70%),radial-gradient(40%_55%_at_5%_100%,rgba(239,87,43,0.25),transparent_70%)]",
+    accent: "text-[#ffc94d]",
+    muted: "text-[#fbf3e4]/75",
+    chip: "border-[#ffc94d]/35 bg-[#ffc94d]/10 text-[#ffe3a3]",
   },
   signal: {
     frame: "bg-[#ffd60a] text-[#121110]",
@@ -57,7 +72,6 @@ export function PageHero({
   actions,
   top,
   aside,
-  sticker,
   size = "lg",
   children,
   className,
@@ -73,6 +87,7 @@ export function PageHero({
   top?: React.ReactNode;
   /** A column beside the headline on large screens (meters, avatar, a form card). */
   aside?: React.ReactNode;
+  /** Ignored: stickers were removed from the design. Kept so existing pages still compile. */
   sticker?: HeroSticker;
   /** "md" for working pages (rooms, forms) where the content matters more than the headline. */
   size?: "lg" | "md";
@@ -96,7 +111,6 @@ export function PageHero({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(currentColor_1px,transparent_1px)] [mask-image:radial-gradient(70%_80%_at_70%_30%,black,transparent)] bg-[size:26px_26px] opacity-[0.12]"
       />
-      {sticker && <Sticker sticker={sticker} />}
 
       <div
         className={cn(
@@ -129,7 +143,7 @@ export function PageHero({
               aria-label={headline.label}
               className={cn(
                 "display mt-6 lowercase",
-                size === "lg" ? "text-[clamp(3.2rem,9.5vw,8.75rem)]" : "text-[clamp(2.8rem,7vw,6rem)]",
+                size === "lg" ? "text-[clamp(2.5rem,5vw,4.5rem)]" : "text-[clamp(2.2rem,4vw,3.5rem)]",
               )}
             >
               <SplitText text={headline.plain} />{" "}
@@ -142,7 +156,7 @@ export function PageHero({
               aria-label={title}
               className={cn(
                 "display mt-6 text-balance break-words",
-                size === "lg" ? "text-[clamp(2.4rem,6vw,5.5rem)] leading-[0.98]" : "text-[clamp(2.2rem,5vw,4.25rem)] leading-[0.98]",
+                size === "lg" ? "text-[clamp(2.2rem,4.2vw,3.75rem)] leading-[1.02]" : "text-[clamp(2rem,3.6vw,3rem)] leading-[1.02]",
               )}
             >
               <SplitText text={title} />
@@ -177,13 +191,6 @@ export function PageHero({
       </div>
     </section>
   );
-}
-
-function Sticker({ sticker }: { sticker: HeroSticker }) {
-  const place = "pop-in pointer-events-none absolute top-24 right-[5%] hidden md:block [--pop-delay:700ms]";
-  if (sticker.kind === "burst") return <BurstSticker label={sticker.label} className={cn(place, "size-28 rotate-12 lg:size-32")} />;
-  if (sticker.kind === "smiley") return <SmileySticker className={cn(place, "size-20 -rotate-12")} />;
-  return <SparkleSticker className={cn(place, "size-16")} color="#ffd60a" />;
 }
 
 /** Same frame and height as a hero, for <Suspense> fallbacks of pages whose hero needs data. */

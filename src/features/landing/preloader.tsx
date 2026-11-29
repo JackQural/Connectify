@@ -43,11 +43,11 @@ export function Preloader() {
       delete root.dataset.intro;
       delete root.dataset.introOpen;
     }, DONE_AT);
+    // Only cancel the timers: React runs effects twice in development, and removing the
+    // attribute here would hide the intro the moment the page hydrates.
     return () => {
       clearTimeout(open);
       clearTimeout(done);
-      delete root.dataset.intro;
-      delete root.dataset.introOpen;
     };
   }, []);
 

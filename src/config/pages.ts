@@ -8,7 +8,7 @@
  * serif. `label` is the plain sentence screen readers and search engines get.
  */
 
-export type HeroTone = "night" | "brand" | "glow" | "signal";
+export type HeroTone = "night" | "brand" | "glow" | "signal" | "emerald" | "gold";
 
 export type Headline = { plain: string; accent: string; label: string };
 

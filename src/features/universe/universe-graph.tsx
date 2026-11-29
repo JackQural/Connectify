@@ -39,14 +39,16 @@ type Palette = {
   labelStrong: string;
   labelWeak: string;
   ring: string;
+  /** Soft colour clouds painted behind everything: [x, y, radius] as fractions of the view, and an rgb colour. */
+  nebula: [number, number, number, string][];
 };
 
 const PALETTES: Record<"dark" | "light", Palette> = {
   dark: {
-    background: "#02050a",
-    vignette: "rgba(20, 60, 90, 0.22)",
+    background: "#000000",
+    vignette: "rgba(20, 60, 90, 0.18)",
     edge: "110, 215, 255",
-    edgeAlpha: 0.2,
+    edgeAlpha: 0.42,
     edgeFocusAlpha: 0.75,
     blend: "lighter",
     glowStrength: 0.7,
@@ -55,6 +57,13 @@ const PALETTES: Record<"dark" | "light", Palette> = {
     labelStrong: "#effdff",
     labelWeak: "#9fc4d8",
     ring: "rgba(255, 255, 255, 0.9)",
+    nebula: [
+      [0.18, 0.22, 0.42, "124, 92, 255"],
+      [0.82, 0.18, 0.38, "224, 59, 139"],
+      [0.72, 0.82, 0.44, "20, 184, 166"],
+      [0.2, 0.85, 0.36, "239, 87, 43"],
+      [0.5, 0.5, 0.3, "56, 189, 248"],
+    ],
   },
   light: {
     background: "#f7f9fc",
@@ -69,6 +78,7 @@ const PALETTES: Record<"dark" | "light", Palette> = {
     labelStrong: "#1e1b4b",
     labelWeak: "#475569",
     ring: "rgba(30, 27, 75, 0.9)",
+    nebula: [],
   },
 };
 
@@ -84,8 +94,8 @@ function useIsDark() {
 }
 
 function radiusOf(kind: UniverseNodeKind, degree: number) {
-  const base = kind === "tag" ? 3 : kind === "clan" ? 3.2 : kind === "problem" ? 2.4 : 1.8;
-  return base + Math.sqrt(degree) * (kind === "tag" ? 1.6 : 0.9);
+  const base = kind === "tag" ? 5 : kind === "clan" ? 5 : kind === "problem" ? 3.8 : 3;
+  return base + Math.sqrt(degree) * (kind === "tag" ? 2.2 : 1.3);
 }
 
 function truncate(text: string, max = 30) {
@@ -111,6 +121,7 @@ function makeGlowSprite(rgb: string) {
 export function UniverseGraphView({
   graph,
   variant = "full",
+  alwaysDark = false,
   className,
 }: {
   graph: UniverseGraph;
@@ -119,12 +130,14 @@ export function UniverseGraphView({
    * "backdrop": decorative and always dark, with no controls, behind a hero headline.
    */
   variant?: "full" | "embed" | "backdrop";
+  /** Draw the dark palette even when the site is in light mode (the /universe page). */
+  alwaysDark?: boolean;
   className?: string;
 }) {
   const router = useRouter();
   const isDark = useIsDark();
   const backdrop = variant === "backdrop";
-  const palette = PALETTES[isDark || backdrop ? "dark" : "light"];
+  const palette = PALETTES[isDark || backdrop || alwaysDark ? "dark" : "light"];
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -218,6 +231,15 @@ export function UniverseGraphView({
     ctx.globalAlpha = 1;
     ctx.fillStyle = p.background;
     ctx.fillRect(0, 0, w, h);
+    for (const [nx, ny, nr, rgb] of p.nebula) {
+      const r = Math.max(w, h) * nr;
+      const cloud = ctx.createRadialGradient(w * nx, h * ny, 0, w * nx, h * ny, r);
+      cloud.addColorStop(0, `rgba(${rgb}, 0.28)`);
+      cloud.addColorStop(0.45, `rgba(${rgb}, 0.1)`);
+      cloud.addColorStop(1, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = cloud;
+      ctx.fillRect(0, 0, w, h);
+    }
     const vignette = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.65);
     vignette.addColorStop(0, p.vignette);
     vignette.addColorStop(1, "rgba(0, 0, 0, 0)");
@@ -232,9 +254,9 @@ export function UniverseGraphView({
     }
     ctx.transform(k, 0, 0, k, vx, vy);
 
-    // Edges: thin and faint; in dark mode additive, so dense bundles glow.
+    // Edges: in dark mode additive, so dense bundles glow.
     ctx.globalCompositeOperation = p.blend;
-    ctx.lineWidth = Math.max(0.5, 0.8 / k);
+    ctx.lineWidth = Math.max(2, 2.6 / k);
     ctx.strokeStyle = `rgba(${p.edge}, ${focus ? p.edgeAlpha * 0.15 : p.edgeAlpha})`;
     ctx.beginPath();
     for (const l of links) {
@@ -247,7 +269,7 @@ export function UniverseGraphView({
     ctx.stroke();
     if (focus) {
       ctx.strokeStyle = `rgba(${p.edge}, ${p.edgeFocusAlpha})`;
-      ctx.lineWidth = Math.max(0.7, 1.2 / k);
+      ctx.lineWidth = Math.max(2.8, 3.6 / k);
       ctx.beginPath();
       for (const l of links) {
         const s = l.source as SimNode;
@@ -274,7 +296,7 @@ export function UniverseGraphView({
       ctx.fill();
       if (n === focus) {
         ctx.strokeStyle = p.ring;
-        ctx.lineWidth = 1 / k;
+        ctx.lineWidth = 1.6 / k;
         ctx.beginPath();
         ctx.arc(n.x!, n.y!, n.r * 1.5 + 3 / k, 0, Math.PI * 2);
         ctx.stroke();
@@ -295,7 +317,7 @@ export function UniverseGraphView({
       const isHub = n.kind === "tag" || n.kind === "clan";
       if (!focus && !isHub && (backdrop || n.degree < (k > 2 ? 1 : k > 1.2 ? 2 : 4))) continue;
       const strong = n === focus || isHub;
-      const fontPx = strong ? 11 : 9.5;
+      const fontPx = strong ? 15 : 13;
       ctx.font = `${strong ? 600 : 400} ${fontPx}px ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace`;
       const text = truncate(n.label, n === focus ? 64 : strong ? 28 : 24);
       const sx = n.x! * k + vx + n.r * k + 5;
@@ -307,6 +329,11 @@ export function UniverseGraphView({
       placed.push(box);
       drawn++;
       ctx.globalAlpha = n === focus ? 1 : strong ? 0.95 : related ? 0.9 : 0.7;
+      // A thin outline in the background colour keeps labels readable where lines cross them.
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = p.background;
+      ctx.strokeText(text, sx, sy);
       ctx.fillStyle = strong ? p.labelStrong : p.labelWeak;
       ctx.fillText(text, sx, sy);
     }

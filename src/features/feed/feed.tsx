@@ -70,7 +70,7 @@ export function FeedHeader({
   return (
     <header className="flex flex-col gap-5 border-b border-foreground/15 pb-8 md:flex-row md:items-end md:justify-between">
       <div className="grid gap-3">
-        <Heading className="display text-[clamp(2.8rem,6vw,5rem)] lowercase">{title}</Heading>
+        <Heading className="display text-[clamp(2.1rem,3.8vw,3.25rem)] lowercase">{title}</Heading>
         <p className="max-w-xl text-[17px] text-muted-foreground text-pretty">{description}</p>
       </div>
       <FeedTabs current={current} className="self-start md:self-auto" />
