@@ -115,6 +115,22 @@ function validate(input: ProblemInput): { ok: true; value: CleanInput } | { ok: 
   };
 }
 
+/** The id of this person's problem with the same title from the last 10 minutes, if any. */
+async function recentSamePost(db: Db | Tx, authorId: string, title: string): Promise<string | null> {
+  const [row] = await db
+    .select({ id: schema.problems.id })
+    .from(schema.problems)
+    .where(
+      and(
+        eq(schema.problems.authorId, authorId),
+        sql`lower(${schema.problems.title}) = lower(${title})`,
+        gt(schema.problems.createdAt, sql`now() - interval '10 minutes'`),
+      ),
+    )
+    .limit(1);
+  return row?.id ?? null;
+}
+
 async function postedInLastHour(db: Db, authorId: string): Promise<number> {
   const [row] = await db
     .select({ n: count() })
@@ -136,12 +152,19 @@ async function upsertTags(tx: Tx, names: string[]): Promise<string[]> {
 
 export async function createProblem(db: Db, authorId: string, raw: ProblemInput): Promise<CreateResult> {
   if (await isSuspended(db, authorId)) return { ok: false, errors: { form: SUSPENDED_MESSAGE } };
-  if (await postedInLastHour(db, authorId) >= POSTING_LIMIT.perHour)
-    return { ok: false, errors: { form: `You can post up to ${POSTING_LIMIT.perHour} problems an hour. Please try again a little later.` } };
   const checked = validate(raw);
   if (!checked.ok) return checked;
   const input = checked.value;
+  // Pressing Post again on a slow connection must not create a second copy (Day 5-6: Diya, Imran).
+  const again = await recentSamePost(db, authorId, input.title);
+  if (again) return { ok: true, problem: (await getProblem(db, again))! };
+  if (await postedInLastHour(db, authorId) >= POSTING_LIMIT.perHour)
+    return { ok: false, errors: { form: `You can post up to ${POSTING_LIMIT.perHour} problems an hour. Please try again a little later.` } };
   const id = await db.transaction(async (tx) => {
+    // One post at a time per person, so two quick presses cannot both pass the check above.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${authorId}))`);
+    const dup = await recentSamePost(tx, authorId, input.title);
+    if (dup) return dup;
     const [row] = await tx
       .insert(schema.problems)
       .values({

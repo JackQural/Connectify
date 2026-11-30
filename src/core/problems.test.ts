@@ -200,4 +200,16 @@ describe("posting limit (flood protection)", () => {
     const arun = await ensureUser(db, { authId: "test|arun-limit", name: "Arun" });
     expect((await createProblem(db, arun.id, validInput({ title: "Someone else's problem" }))).ok).toBe(true);
   });
+
+  it("pressing Post again (slow network) returns the same problem instead of a copy, even when sent together", async () => {
+    const first = await createProblem(db, priya.id, validInput({ title: "Delivery app logs me out mid-order" }));
+    const [again, together] = await Promise.all([
+      createProblem(db, priya.id, validInput({ title: "delivery app logs me out mid-order" })),
+      createProblem(db, priya.id, validInput({ title: "Delivery app logs me out mid-order" })),
+    ]);
+    if (!first.ok || !again.ok || !together.ok) throw new Error("expected ok");
+    expect(again.problem.id).toBe(first.problem.id);
+    expect(together.problem.id).toBe(first.problem.id);
+    expect((await listLatestProblems(db)).problems.filter((p) => p.title.toLowerCase() === "delivery app logs me out mid-order")).toHaveLength(1);
+  });
 });

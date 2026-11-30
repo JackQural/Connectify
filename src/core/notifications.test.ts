@@ -11,6 +11,7 @@ import {
   markRead,
   notificationPreferences,
   notify,
+  openNotification,
   setNotificationPreference,
   unreadCount,
 } from "./notifications";
@@ -101,6 +102,16 @@ describe("reading and preferences", () => {
     expect(await unreadCount(db, priya.id)).toBe(1);
     await markAllRead(db, priya.id);
     expect(await unreadCount(db, priya.id)).toBe(0);
+  });
+
+  it("opening a notification from the list marks it read and gives its link; never someone else's", async () => {
+    await notify(db, priya.id, { type: "problem_comment", text: "Open me", href: "/problems/x" });
+    const [n] = await listNotifications(db, priya.id);
+    expect(await openNotification(db, arun.id, n.id)).toBeNull();
+    expect(await unreadCount(db, priya.id)).toBe(1);
+    expect(await openNotification(db, priya.id, n.id)).toBe("/problems/x");
+    expect(await unreadCount(db, priya.id)).toBe(0);
+    expect(await openNotification(db, priya.id, "nope")).toBeNull();
   });
 
   it("a type switched off is not created; switching it back on works", async () => {

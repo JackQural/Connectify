@@ -43,7 +43,8 @@ export function ShareButton({ title, path, className }: { title: string; path: s
         <Share2Icon className="size-4" aria-hidden="true" /> {t("Share")}
       </button>
       <a
-        href={`https://wa.me/?text=${encodeURIComponent(text)}%20${encodeURIComponent(path)}`}
+        // Full link from the start (long-press / copy also share a working address), Day 6 X6.
+        href={`https://wa.me/?text=${encodeURIComponent(`${text} ${new URL(path, process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").toString()}`)}`}
         onClick={(e) => {
           // The real absolute link is only known in the browser.
           e.currentTarget.href = `https://wa.me/?text=${encodeURIComponent(`${text} ${url()}`)}`;

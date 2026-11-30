@@ -12,11 +12,12 @@
  *   node qa/browse.mjs <persona> select "<field label>" "<option>"
  *   node qa/browse.mjs <persona> do "fill::<label>::<text>" "select::<label>::<option>" "click::<name>"   several steps on one page
  *                                                          (use this to fill a form AND submit it: each command reopens the page)
+ *   node qa/browse.mjs <persona> upload "<file field label>" "<local file>"   (added by X4 Jaya; in do: "upload::<label>::<file>")
  *   node qa/browse.mjs <persona> press Enter|Escape|Tab
  *   node qa/browse.mjs <persona> scroll down|up
  *   node qa/browse.mjs <persona> back
- *   node qa/browse.mjs <persona> screenshot <file.png>
- * Options (put them after the persona): --phone --tablet --slow3g --dark --offline
+ *   node qa/browse.mjs <persona> screenshot <file.png> [--full]   (do steps also: shot::f.png full::f.png hover::name tab::n scrollto::y scrolltext::text)
+ * Options (put them after the persona): --phone --tablet --slow3g --dark --offline (sticky; undo with --desktop --light --fast)
  *
  * Talks only to the app over HTTP, like any user. Never touches the code or the database.
  */
@@ -45,6 +46,12 @@ fs.mkdirSync(profile, { recursive: true });
 const saved = fs.existsSync(state) ? JSON.parse(fs.readFileSync(state, "utf8")) : { url: "/" };
 // The device sticks to the persona once chosen.
 for (const d of ["--phone", "--tablet", "--slow3g", "--dark"]) if (flags.has(d)) saved[d] = true;
+// --desktop / --light / --fast undo the sticky device flags (added by X7 Sana).
+if (flags.has("--desktop")) { delete saved["--phone"]; delete saved["--tablet"]; }
+if (flags.has("--phone")) delete saved["--tablet"];
+if (flags.has("--tablet")) delete saved["--phone"];
+if (flags.has("--light")) delete saved["--dark"];
+if (flags.has("--fast")) delete saved["--slow3g"];
 
 const view = saved["--phone"]
   ? { ...devices["Pixel 7"] }
@@ -53,9 +60,41 @@ const view = saved["--phone"]
     : { viewport: { width: 1366, height: 860 } };
 delete view.defaultBrowserType;
 
-const ctx = await chromium.launchPersistentContext(path.join(profile, "browser"), {
-  channel: "msedge",
+// The laptop runs many agents at once: at most QA_MAX_BROWSERS (default 3) browsers are open at the
+// same time; other commands wait their turn. Slots are files; a slot older than 3 minutes (a crashed
+// command) is taken over.
+const SLOTS = Number(process.env.QA_MAX_BROWSERS ?? 3);
+const slotDir = path.join(ROOT, ".data", "qa-slots");
+fs.mkdirSync(slotDir, { recursive: true });
+let slot = null;
+for (let waited = 0; !slot; waited++) {
+  for (let i = 1; i <= SLOTS && !slot; i++) {
+    const f = path.join(slotDir, `slot-${i}`);
+    try {
+      fs.writeFileSync(f, String(process.pid), { flag: "wx" });
+      slot = f;
+    } catch {
+      try {
+        if (Date.now() - fs.statSync(f).mtimeMs > 180_000) fs.rmSync(f, { force: true });
+      } catch {}
+    }
+  }
+  if (!slot) await new Promise((r) => setTimeout(r, 1000 + Math.random() * 1000));
+  if (waited === 600) throw new Error("waited 10+ minutes for a free browser slot");
+}
+const freeSlot = () => {
+  try {
+    fs.rmSync(slot, { force: true });
+  } catch {}
+};
+process.on("exit", freeSlot);
+process.on("SIGINT", () => process.exit(130));
+process.on("SIGTERM", () => process.exit(143));
+
+// The light built-in browser (not full Edge), with the extras switched off.
+const ctx = await chromium.launchPersistentContext(path.join(profile, "browser-lite"), {
   headless: true,
+  args: ["--disable-gpu", "--disable-extensions", "--no-first-run", "--disable-background-networking", "--disable-sync", "--mute-audio", "--renderer-process-limit=2"],
   ...view,
   colorScheme: saved["--dark"] ? "dark" : "light",
   reducedMotion: "reduce", // skip the intro animation on every command
@@ -168,6 +207,10 @@ try {
     case "fill":
       await (await field(params[0])).fill(params[1] ?? "");
       break;
+    case "upload": // upload "<file field label>" "<local file path>"
+      await (await field(params[0])).setInputFiles(params[1]);
+      await page.waitForTimeout(800);
+      break;
     case "select": {
       const f = await field(params[0]);
       await f.selectOption({ label: params[1] }).catch(() => f.selectOption(params[1]));
@@ -201,13 +244,26 @@ try {
           await page.waitForTimeout(1200);
         } else if (verb === "goto") await open(x);
         else if (verb === "wait") await page.waitForTimeout(Number(x ?? 1000));
-        else throw new Error(`unknown step "${verb}" (use fill, select, click, press, goto, wait)`);
+        // Visual QA steps (added by X7 Sana): capture states that a fresh `screenshot` reload would lose.
+        else if (verb === "shot" || verb === "full") await page.screenshot({ path: x, fullPage: verb === "full" });
+        else if (verb === "hover") await (await clickable(x)).hover();
+        // upload::<file input label>::<path>|<path>  (added by X3 Gopal): attach local files to a file field.
+        else if (verb === "upload") await page.getByLabel(x).first().setInputFiles(y ? y.split("|") : []);
+        // clicknth::<button name>::<n>  (added by X3 Gopal): click the n-th (1-based) visible button with that exact name.
+        else if (verb === "clicknth") {
+          await press(page.getByRole("button", { name: x, exact: true }).filter({ visible: true }).nth(Number(y ?? 1) - 1));
+          await page.waitForTimeout(1200);
+        }
+        else if (verb === "tab") for (let i = 0; i < Number(x ?? 1); i++) await page.keyboard.press("Tab");
+        else if (verb === "scrollto") await page.evaluate((yy) => window.scrollTo(0, yy), Number(x ?? 0));
+        else if (verb === "scrolltext") await page.getByText(x, { exact: false }).first().scrollIntoViewIfNeeded();
+        else throw new Error(`unknown step "${verb}" (use fill, select, click, press, goto, wait, shot, full, hover, tab, scrollto, scrolltext)`);
       }
       await page.waitForTimeout(1500);
       break;
     }
     case "screenshot":
-      await page.screenshot({ path: params[0] ?? path.join(profile, "screen.png"), fullPage: false });
+      await page.screenshot({ path: params[0] ?? path.join(profile, "screen.png"), fullPage: flags.has("--full") });
       note = `Screenshot saved: ${params[0] ?? path.join(profile, "screen.png")}`;
       break;
     default:
